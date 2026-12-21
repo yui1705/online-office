@@ -65,13 +65,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const COLL_SETTINGS = 'site-settings';
     const VISITOR_COUNTS_DOC = 'visitor-counts';
     const SPECIAL_ROOM_NAMES_DOC = 'special-room-names';
-    const SPECIAL_ROOM_RESERVATIONS_DOC = 'special-room-reservations';
     const NEIS_MONTHLY_SCHEDULES_DOC = 'neis-monthly-schedules';
     const VISITOR_COUNTED_DATE_KEY = 'hyoam-visitor-counted-date';
     const NEIS_MONTHLY_SCHEDULES_KEY = 'hyoam-neis-monthly-schedules';
-    const SPECIAL_ROOM_STORAGE_KEY = 'hyoam-special-room-reservations';
     const SPECIAL_ROOM_NAMES_KEY = 'hyoam-special-room-names';
-    const SPECIAL_ROOM_WEEK_KEY = 'hyoam-special-room-week';
 
     // Real-time Data State
     let firestoreLinks = [];
@@ -83,10 +80,6 @@ document.addEventListener('DOMContentLoaded', () => {
         [COLL_DOCUMENTS]: []
     };
     let firestoreSpecialRoomNames = null;
-    let specialRoomNamesSaveTimer = null;
-    let firestoreSpecialRoomReservations = null;
-    let firestoreSpecialRoomReservationsWeek = null;
-    let specialRoomReservationsSaveTimer = null;
 
     const contentArea = document.getElementById('content-area');
     const navItems = document.querySelectorAll('.sidebar-nav li');
@@ -1039,133 +1032,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    const saveSharedSpecialRoomNames = async (names, options = {}) => {
-        const normalizedNames = normalizeSpecialRoomNames(names);
-        saveSpecialRoomNames(normalizedNames);
-
-        if (!db) return;
-
-        try {
-            await db.collection(COLL_SETTINGS).doc(SPECIAL_ROOM_NAMES_DOC).set({
-                names: normalizedNames,
-                updatedAt: window.firebase.firestore.FieldValue.serverTimestamp()
-            }, { merge: true });
-        } catch (error) {
-            console.error('Firestore special room names save error:', error);
-            if (!options.silent) {
-                alert('특별실 제목 저장 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
-            }
-        }
-    };
-
     const getLocalDateKey = (date) => {
         const year = date.getFullYear();
         const month = String(date.getMonth() + 1).padStart(2, '0');
         const day = String(date.getDate()).padStart(2, '0');
         return `${year}-${month}-${day}`;
-    };
-
-    const formatSpecialRoomRangeDate = (date) => {
-        const month = date.getMonth() + 1;
-        const day = date.getDate();
-        const weekday = date.toLocaleDateString('ko-KR', { weekday: 'short' });
-        return `${month}.${day}(${weekday})`;
-    };
-
-    const getSpecialRoomWeekRange = () => {
-        const today = new Date();
-        const monday = new Date(today);
-        const day = today.getDay();
-        const mondayOffset = day === 0 ? 1 : 1 - day;
-
-        monday.setDate(today.getDate() + mondayOffset);
-        monday.setHours(0, 0, 0, 0);
-
-        const friday = new Date(monday);
-        friday.setDate(monday.getDate() + 4);
-
-        return {
-            key: getLocalDateKey(monday),
-            label: `${formatSpecialRoomRangeDate(monday)} ~ ${formatSpecialRoomRangeDate(friday)}`
-        };
-    };
-
-    const normalizeSpecialRoomReservations = (reservations) => {
-        if (!reservations || typeof reservations !== 'object') return {};
-
-        return Object.entries(reservations).reduce((normalized, [cellId, reservation]) => {
-            if (!reservation || typeof reservation !== 'object') return normalized;
-
-            const text = String(reservation.text || '');
-            if (text.trim()) {
-                normalized[cellId] = { text };
-            }
-
-            return normalized;
-        }, {});
-    };
-
-    const getSpecialRoomReservations = () => {
-        const { key } = getSpecialRoomWeekRange();
-        if (
-            firestoreSpecialRoomReservationsWeek === key &&
-            firestoreSpecialRoomReservations &&
-            typeof firestoreSpecialRoomReservations === 'object'
-        ) {
-            return normalizeSpecialRoomReservations(firestoreSpecialRoomReservations);
-        }
-
-        try {
-            return normalizeSpecialRoomReservations(JSON.parse(localStorage.getItem(SPECIAL_ROOM_STORAGE_KEY) || '{}'));
-        } catch {
-            return {};
-        }
-    };
-
-    const saveSpecialRoomReservations = (reservations) => {
-        const { key } = getSpecialRoomWeekRange();
-        const normalizedReservations = normalizeSpecialRoomReservations(reservations);
-        firestoreSpecialRoomReservations = normalizedReservations;
-        firestoreSpecialRoomReservationsWeek = key;
-
-        try {
-            localStorage.setItem(SPECIAL_ROOM_STORAGE_KEY, JSON.stringify(normalizedReservations));
-        } catch (error) {
-            console.error('Special room reservation save error:', error);
-        }
-    };
-
-    const saveSharedSpecialRoomReservations = async (reservations, options = {}) => {
-        const { key } = getSpecialRoomWeekRange();
-        const normalizedReservations = normalizeSpecialRoomReservations(reservations);
-        saveSpecialRoomReservations(normalizedReservations);
-
-        if (!db) return;
-
-        try {
-            await db.collection(COLL_SETTINGS).doc(SPECIAL_ROOM_RESERVATIONS_DOC).set({
-                weekKey: key,
-                reservations: normalizedReservations,
-                updatedAt: window.firebase.firestore.FieldValue.serverTimestamp()
-            });
-        } catch (error) {
-            console.error('Firestore special room reservations save error:', error);
-            if (!options.silent) {
-                alert('특별실 예약 저장 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
-            }
-        }
-    };
-
-    const resetSpecialRoomReservationsIfNeeded = () => {
-        const { key } = getSpecialRoomWeekRange();
-        const storedWeek = localStorage.getItem(SPECIAL_ROOM_WEEK_KEY);
-        const isSunday = new Date().getDay() === 0;
-
-        if ((storedWeek && storedWeek !== key) || (!storedWeek && isSunday)) {
-            localStorage.removeItem(SPECIAL_ROOM_STORAGE_KEY);
-        }
-
-        localStorage.setItem(SPECIAL_ROOM_WEEK_KEY, key);
     };
 
     const getNoticePriority = (notice) => {
@@ -1219,19 +1090,13 @@ document.addEventListener('DOMContentLoaded', () => {
         return String(b.updatedAt || b.date || b.id || '').localeCompare(String(a.updatedAt || a.date || a.id || ''));
     });
 
-    const isEditingSpecialRoomField = () => (
-        currentSection === 'special-room-reservations' &&
-        document.activeElement instanceof HTMLElement &&
-        (
-            document.activeElement.classList.contains('special-room-name-input') ||
-            document.activeElement.classList.contains('reservation-input')
-        )
-    );
+    const board = window.createRoomBoard({ db, root: contentArea, names: getSpecialRoomNames,
+        escapeHtml, settings: COLL_SETTINGS });
 
     const setupFirestoreListeners = () => {
         if (!db) return Promise.resolve();
 
-        const listenForInitialSnapshot = (ref, applySnapshot, errorLabel, shouldRender = () => !isEditingSpecialRoomField()) => new Promise(resolve => {
+        const listenForInitialSnapshot = (ref, applySnapshot, errorLabel, shouldRender = () => true) => new Promise(resolve => {
             let hasInitialSnapshot = false;
             const resolveInitial = () => {
                 if (hasInitialSnapshot) return false;
@@ -1299,33 +1164,15 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 'Firestore visitor counts listener error:', () => false);
 
         const specialRoomNamesReady = listenForInitialSnapshot(db.collection(COLL_SETTINGS).doc(SPECIAL_ROOM_NAMES_DOC), snapshot => {
-            if (isEditingSpecialRoomField()) return;
 
             const data = snapshot.exists ? snapshot.data() : {};
             firestoreSpecialRoomNames = Array.isArray(data.names) ? data.names : null;
             if (firestoreSpecialRoomNames) {
                 saveSpecialRoomNames(firestoreSpecialRoomNames);
+                if (contentArea.querySelector('.rb')) board.draw();
             }
         }, 'Firestore special room names listener error:', snapshot => (
-            !isEditingSpecialRoomField() &&
-            !snapshot.metadata.hasPendingWrites
-        ));
-
-        const specialRoomReservationsReady = listenForInitialSnapshot(db.collection(COLL_SETTINGS).doc(SPECIAL_ROOM_RESERVATIONS_DOC), snapshot => {
-            if (isEditingSpecialRoomField()) return;
-
-            const data = snapshot.exists ? snapshot.data() : {};
-            const { key } = getSpecialRoomWeekRange();
-            firestoreSpecialRoomReservationsWeek = String(data.weekKey || '');
-            firestoreSpecialRoomReservations = firestoreSpecialRoomReservationsWeek === key
-                ? normalizeSpecialRoomReservations(data.reservations)
-                : null;
-            if (firestoreSpecialRoomReservations) {
-                saveSpecialRoomReservations(firestoreSpecialRoomReservations);
-                localStorage.setItem(SPECIAL_ROOM_WEEK_KEY, key);
-            }
-        }, 'Firestore special room reservations listener error:', snapshot => (
-            !isEditingSpecialRoomField() &&
+            currentSection !== 'special-room-reservations' &&
             !snapshot.metadata.hasPendingWrites
         ));
 
@@ -1346,7 +1193,6 @@ document.addEventListener('DOMContentLoaded', () => {
             deletedIdsReady,
             visitorCountsReady,
             specialRoomNamesReady,
-            specialRoomReservationsReady,
             neisMonthlySchedulesReady
         ]);
     };
@@ -2002,6 +1848,11 @@ document.addEventListener('DOMContentLoaded', () => {
         setTimeout(() => {
             if (requestId !== renderRequestId) return;
 
+            if (section !== 'special-room-reservations') board.close();
+            else if (contentArea.querySelector('.rb')) {
+                contentArea.style.opacity = '1';
+                return;
+            }
             switch (section) {
                 case 'home':
                     renderDashboard();
@@ -2022,7 +1873,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     renderWeeklyTimetable();
                     break;
                 case 'special-room-reservations':
-                    renderSpecialRoomReservations();
+                    board.open();
                     break;
                 case 'work-tools':
                     renderWorkTools();
@@ -2941,67 +2792,6 @@ document.addEventListener('DOMContentLoaded', () => {
         bindEditButtons();
         bindOpenDocumentFiles();
     };
-    const renderSpecialRoomReservations = () => {
-        resetSpecialRoomReservationsIfNeeded();
-
-        const days = ['월', '화', '수', '목', '금', '토'];
-        const periods = ['1교시', '2교시', '3교시', '점심시간', '4교시', '5교시', '6교시', '7교시'];
-        const rooms = getSpecialRoomNames();
-        const weekRange = getSpecialRoomWeekRange();
-        const reservations = getSpecialRoomReservations();
-
-        contentArea.innerHTML = `
-            <div class="section-header split-header">
-                <div>
-                    <div class="special-room-title-line">
-                        <h2>특별실 예약 현황</h2>
-                        <span class="special-room-week-range">${escapeHtml(weekRange.label)}</span>
-                    </div>
-                    <p>특별실 사용 예약과 이용 현황을 확인합니다.</p>
-                    <p class="special-room-guide">매주 일요일이 되면 자동으로 리셋됩니다.</p>
-                    <p class="special-room-guide">예약 내용을 입력하면 칸이 분홍색으로 표시됩니다.</p>
-                </div>
-            </div>
-
-            <div class="special-room-grid">
-                ${rooms.map((room, roomIndex) => `
-                    <section class="card special-room-card">
-                        <input class="special-room-name-input" type="text" value="${escapeHtml(room)}" data-room-index="${roomIndex}" aria-label="특별실 이름">
-                        <div class="special-room-table-wrap">
-                            <table class="special-room-table" aria-label="${room} 예약 현황 주간 시간표">
-                                <thead>
-                                    <tr>
-                                        <th scope="col">교시</th>
-                                        ${days.map(day => `<th scope="col">${day}</th>`).join('')}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    ${periods.map((period, periodIndex) => `
-                                        <tr>
-                                            <th scope="row">${period}</th>
-                                            ${days.map((day, dayIndex) => {
-            const cellId = `${roomIndex}-${dayIndex}-${periodIndex}`;
-            const reservation = reservations[cellId] || {};
-            const hasText = String(reservation.text || '').trim().length > 0;
-            return `
-                                                    <td class="reservation-cell${hasText ? ' reservation-filled' : ''}" data-cell-id="${cellId}">
-                                                        <textarea class="reservation-input" rows="2" placeholder="입력" aria-label="${room} ${day} ${period} 특별실 예약 내용">${escapeHtml(reservation.text || '')}</textarea>
-                                                    </td>
-                                                `;
-        }).join('')}
-                                        </tr>
-                                    `).join('')}
-                                </tbody>
-                            </table>
-                        </div>
-                    </section>
-                `).join('')}
-            </div>
-        `;
-
-        bindSpecialRoomReservations();
-        bindSpecialRoomNames();
-    };
     const renderWorkTools = () => {
         const allTools = getWorkTools();
         const tools = allTools.filter(tool =>
@@ -3063,73 +2853,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 </section>
             `}
         `;
-    };
-    const bindSpecialRoomNames = () => {
-        const inputs = contentArea.querySelectorAll('.special-room-name-input');
-
-        inputs.forEach(input => {
-            const saveCurrentInput = () => {
-                const names = getSpecialRoomNames();
-                const index = Number(input.getAttribute('data-room-index'));
-                names[index] = input.value.trim() || `특별실${index + 1}`;
-                return names;
-            };
-
-            input.addEventListener('input', () => {
-                const names = saveCurrentInput();
-                saveSpecialRoomNames(names);
-                clearTimeout(specialRoomNamesSaveTimer);
-                specialRoomNamesSaveTimer = setTimeout(() => {
-                    saveSharedSpecialRoomNames(names, { silent: true });
-                }, 500);
-            });
-
-            input.addEventListener('change', () => {
-                clearTimeout(specialRoomNamesSaveTimer);
-                saveSharedSpecialRoomNames(saveCurrentInput());
-            });
-        });
-    };
-    const bindSpecialRoomReservations = () => {
-        const cells = contentArea.querySelectorAll('[data-cell-id]');
-
-        cells.forEach(cell => {
-            const textarea = cell.querySelector('.reservation-input');
-
-            cell.addEventListener('click', () => {
-                textarea.focus();
-            });
-
-            textarea.addEventListener('input', () => {
-                const reservations = getSpecialRoomReservations();
-                const cellId = cell.getAttribute('data-cell-id');
-                const current = reservations[cellId] || {};
-
-                reservations[cellId] = {
-                    ...current,
-                    text: textarea.value
-                };
-                cell.classList.toggle('reservation-filled', textarea.value.trim().length > 0);
-                saveSpecialRoomReservations(reservations);
-                clearTimeout(specialRoomReservationsSaveTimer);
-                specialRoomReservationsSaveTimer = setTimeout(() => {
-                    saveSharedSpecialRoomReservations(reservations, { silent: true });
-                }, 500);
-            });
-
-            textarea.addEventListener('change', () => {
-                clearTimeout(specialRoomReservationsSaveTimer);
-                const reservations = getSpecialRoomReservations();
-                const cellId = cell.getAttribute('data-cell-id');
-                const current = reservations[cellId] || {};
-
-                reservations[cellId] = {
-                    ...current,
-                    text: textarea.value
-                };
-                saveSharedSpecialRoomReservations(reservations);
-            });
-        });
     };
     const bindSharedLinkForm = () => {
         const form = document.getElementById('shared-link-form');
