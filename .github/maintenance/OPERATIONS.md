@@ -12,7 +12,7 @@
 
 작업 브랜치에서 수정·검증 → GitHub에 변경 반영 → `master`에 푸시 → GitHub Actions(`deploy-pages.yml`) 및 Firebase Hosting 라이브 배포(`firebase deploy --only hosting --project online-office-4fe31` 또는 GitHub Actions `deploy-firebase.yml`).
 
-2026-12-22 기준 Firebase 배포는 master push 또는 해당 브랜치에서 deploy-firebase.yml 수동 실행으로 진행한다. Google Cloud hyoam-hosting 풀의 github-hosting 공급업체에서 소유자·저장소 ID, 브랜치·워크플로·이벤트를 검사한다. 배포 주체에는 Firebase Hosting 관리자 역할만 부여한다. 인증 파일은 site/ 외부에 둔다.
+2026-12-22 기준 Firebase 배포는 master push 또는 해당 브랜치에서 deploy-firebase.yml 수동 실행으로 진행한다. Google Cloud hyoam-hosting 풀의 github-hosting 공급업체에서 소유자·저장소 ID, 브랜치·워크플로·이벤트를 검사한다. 저장소 subject는 hyoam-hosting-deploy 서비스 계정의 워크로드 아이덴티티 사용자이며 해당 계정에는 Firebase Hosting 관리자 역할만 부여한다. 인증 파일은 site/ 외부에 둔다.
 
 `.github/workflows/deploy-pages.yml`도 같은 조건으로 GitHub Pages 배포를 실행한다. 따라서 `master` 푸시는 두 배포 작업을 실행할 수 있다. GitLab으로만 푸시하거나 작업 브랜치에만 푸시하면 이 GitHub 자동 배포 조건을 충족하지 않는다.
 
