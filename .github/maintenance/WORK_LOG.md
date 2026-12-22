@@ -152,3 +152,8 @@
 - 첫 실행 51003878316에서 직접 연동 시 CLI 오류 확인. 직접 Hosting 역할을 회수하고 키 없는 hyoam-hosting-deploy 서비스 계정으로 변경. 해당 계정은 Hosting 관리자만 보유하며 저장소 고유 ID로 매핑한 subject만 연결했다.
 
 - 완료: d2b0205 반영, IAM 권한 반영 확인 후 https://github.com/yui1705/online-office/actions/runs/51004746463 재실행 성공 (job 157467129713). https://online-office-4fe31.web.app/ 메뉴와 /graduation/의 교가·행사 정보·참석·방명록 화면 확인. 이 배포에는 로컬 Firebase CLI 로그인 불필요. 로컬 CLI 인증 상태는 별도로 미확인.
+
+## 2026-12-22 — 모바일 졸업식 초대장 간소화
+- master 8a2de97 기준. 교가 자동 재생 요청 및 차단 시 첫 터치 재생 적용. 수동으로 멈추면 자동 재개하지 않음.
+- graduation/index.html, invite.css, spring.js에서 우리의 교정·참석 신청·방명록과 집계, Firestore 호출 제거. 기존 응답 데이터 보존.
+- 스크립트 구문 및 제거 대상 잔존 여부 점검 완료. 배포 결과는 이 커밋의 Hosting 및 Pages 작업 참조.

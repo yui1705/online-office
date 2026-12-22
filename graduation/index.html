@@ -1,14 +1,14 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>효암고등학교 졸업식에 초대합니다</title>
 <meta name="theme-color" content="#faf8f2"><meta name="robots" content="noindex"><meta property="og:title" content="효암고등학교 졸업식에 초대합니다"><meta property="og:description" content="2027년 1월 8일 금요일 오후 1시 · 효암헌"><meta property="og:image" content="https://yui1705.github.io/online-office/graduation/spring2.jpg"><meta property="og:type" content="website">
-<link rel="stylesheet" href="invite.css?v=3"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Parisienne&display=swap">
+<link rel="stylesheet" href="invite.css?v=4"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Parisienne&display=swap">
 </head><body>
-<audio id="song" loop preload="none" src="school-jazz.mp3"></audio>
+<audio id="song" autoplay loop playsinline preload="auto" src="school-jazz.mp3"></audio>
 <button id="music" aria-pressed="false">♫　교가 듣기</button>
 <header><img class="cover" alt="벚꽃이 핀 효암고 교정으로 걸어가는 세 학생" src="spring2.jpg"><div id="petals" aria-hidden="true"></div>
 <div class="top">HYOAM HIGH SCHOOL</div>
 <div class="title"><em>Graduation</em><h1>효암고등학교 졸업식</h1><p>2027. 01. 08　금요일　오후 1시<br>효암고등학교 효암헌</p></div></header>
 <main>
-<nav><a href="#date">일정</a><a href="#gallery">사진첩</a><a href="#location">오시는 길</a><a href="#reply">참석 신청</a><a href="#guest">방명록</a></nav>
+<nav><a href="#date">졸업식 일정</a><a href="#location">오시는 길</a></nav>
 <section><small>INVITATION</small><h2>졸업식에 초대합니다</h2>
 <p>벚꽃이 피던 교정에서 처음 만나<br>어느덧 세 번째 겨울을 맞았습니다.</p><p>친구와 나란히 걷던 길도,<br>종소리에 서둘러 오르던 계단도<br>이제는 오래 간직할 추억이 됩니다.</p>
 <p>더 넓은 세상으로 첫발을 내딛는 날,<br>함께 오셔서 우리 아이들의 이름을<br>한 번 더 다정하게 불러 주세요.</p>
@@ -17,17 +17,10 @@
 <section id="date"><small>2026학년도 졸업식</small><h2>2027년 1월</h2><div id="cal"></div>
 <p>1월 8일 금요일 오후 1시 · 효암헌</p><div id="dd"></div><div id="clock"></div>
 <div class="row"><a href="hyoam.ics" download>달력에 저장 (.ics)</a><a target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&amp;text=효암고등학교+졸업식&amp;dates=20270108T040000Z/20270108T040000Z&amp;ctz=Asia%2FSeoul&amp;location=효암고등학교+효암헌,+경상남도+양산시+서창로+144">구글 캘린더</a></div></section>
-<section id="gallery"><small>OUR MEMORIES</small><h2>우리의 교정</h2><div id="grid"></div>
-<figure><img loading="lazy" src="https://hyoam-h.gne.go.kr/images/sch/schl/hyoam-h/sub/S_visual.png" referrerpolicy="no-referrer" alt="함께 배우는 효암고 학생들" onerror="this.parentNode.hidden=true"><figcaption><a href="https://hyoam-h.gne.go.kr/hyoam-h/main.do" target="_blank" rel="noopener">수업 풍경 · 효암고등학교 홈페이지</a></figcaption></figure></section>
+
 <section id="location"><small>LOCATION</small><h2>오시는 길</h2><b>효암고등학교 효암헌</b><br>경상남도 양산시 서창로 144<br><button id="address">주소 복사</button><div class="row"><a href="https://map.naver.com/p/search/양산%20효암고등학교" target="_blank" rel="noopener">네이버 지도</a><a href="https://map.kakao.com/link/search/양산%20효암고등학교" target="_blank" rel="noopener">카카오맵</a></div></section>
-<section id="reply"><small>R.S.V.P.</small><h2>참석 여부를 알려 주세요</h2><p>좌석 준비를 위해 졸업생을 제외한<br>방문 인원을 한 가족당 한 번만 알려 주세요.</p>
-<form id="rsvp"><fieldset><legend>참석 여부</legend><label><input type="radio" name="attend" value="yes" required> 참석</label><label><input type="radio" name="attend" value="no"> 불참</label></fieldset><label id="party">방문 인원 <input type="number" min="1" max="50" value="1" required id="count"> 명</label>
-<aside>이름과 연락처는 받지 않습니다. 익명 응답은 공개 저장소에 기록되며 이 브라우저에서 수정할 수 있습니다.</aside><button class="primary">참석 여부 보내기</button><output aria-live="polite"></output></form></section>
-<section id="guest"><small>GUEST BOOK</small><h2>축하 방명록</h2><p>졸업생에게 전하고 싶은 말을 남겨 주세요.</p>
-<form id="book"><label>보내는 분<select id="who"><option>학부모</option><option>선생님</option><option>졸업생</option><option>후배</option><option>친구</option><option>응원하는 이</option></select></label><textarea id="msg" required maxlength="160" rows="4" aria-label="축하 메시지" placeholder="졸업을 진심으로 축하해!"></textarea>
-<aside>누구나 읽을 수 있는 공개 글입니다. 실명, 연락처 등 개인정보는 쓰지 마세요.</aside>
-<button class="primary">축하 글 남기기</button><output aria-live="polite"></output></form>
-<div id="notes">축하 글을 불러오는 중입니다.</div><button id="more" hidden>더 보기</button></section>
+
+
 <footer><em>With love</em><p>여러분의 졸업을 축하합니다</p><button id="share">초대장 공유하기</button></footer></main>
-<dialog><img alt=""><div><button id="prev">이전</button><span></span><button id="next">다음</button><button id="closePic">닫기</button></div></dialog>
-<script src="spring.js?v=3"></script></body></html>
+
+<script src="spring.js?v=4"></script></body></html>
