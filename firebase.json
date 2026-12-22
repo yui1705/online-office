@@ -21,6 +21,47 @@
         "source": "**",
         "destination": "/index.html"
       }
+    ],
+    "redirects": [
+      {
+        "source": "/graduation",
+        "destination": "/graduation/index.html",
+        "type": 302
+      },
+      {
+        "source": "/graduation/",
+        "destination": "/graduation/index.html",
+        "type": 302
+      }
+    ],
+    "headers": [
+      {
+        "source": "/graduation",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, max-age=0, must-revalidate"
+          }
+        ]
+      },
+      {
+        "source": "/graduation/",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, max-age=0, must-revalidate"
+          }
+        ]
+      },
+      {
+        "source": "/graduation/index.html",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, max-age=0, must-revalidate"
+          }
+        ]
+      }
     ]
   }
 }

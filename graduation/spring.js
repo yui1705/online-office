@@ -18,7 +18,7 @@ if('IntersectionObserver'in window&&!matchMedia('(prefers-reduced-motion: reduce
 $('#address').onclick=async function(){let a='경상남도 양산시 서창로 144';try{await navigator.clipboard.writeText(a);this.textContent='복사했습니다';setTimeout(()=>this.textContent='주소 복사',2000)}catch{prompt('주소를 복사해 주세요',a)}}
 
 $('#share').onclick=async function(){
- const url=location.origin+location.pathname, title='효암고등학교 졸업식에 초대합니다';
+ const url=new URL('index.html',location.href).href, title='효암고등학교 졸업식에 초대합니다';
  if(navigator.share){try{await navigator.share({title,text:'2027년 1월 8일(금) 오후 1시 · 효암고등학교 효암헌',url});return}catch(e){if(e.name==='AbortError')return}}
  try{await navigator.clipboard.writeText(url);this.textContent='링크 복사 완료 · 카카오톡에 붙여넣기';setTimeout(()=>this.textContent='초대장 공유하기',3500)}catch{prompt('카카오톡에 공유할 주소',url)}
 };
