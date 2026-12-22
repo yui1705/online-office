@@ -128,3 +128,9 @@
 | 2026-08-20 | `9caf851` | Refresh timetable asset cache |
 | 2026-08-20 | `99e9354` | Use second-semester weekly timetable |
 | 2026-07-02 | `07eb085` | Add Google Analytics tag |
+
+## 2026-12-22 — 졸업식 모바일 초대장 연결
+
+- 요청 및 시작 상태: GitHub master 7fc87f0 기준으로 기존 온라인 교무실에 졸업식 링크를 추가하고 Firebase 배포 요청. 로컬의 별도 변경은 제외.
+- 변경: index.html 사이드바와 graduation/ 정적 페이지. 2027년 1월 8일 13시 효암헌. 예시 이미지, 배경음악, 지도, 일정, 공유 및 미리보기 적용.
+- 검증 및 배포: 일정과 자산 참조를 확인. 로컬 DNS 오류로 GitHub master의 자동 배포를 사용하며 실제 배포 결과는 Actions 실행 이력에서 확인 필요.
