@@ -142,3 +142,9 @@
 - 시작: master 56c4a69. 요청한 교가, 첨부 이미지, 애니메이션, 디데이, 공개 방명록, 익명 참석 인원 반영.
 - graduation/ 아래에 미디어와 화면을 추가하고 기존 일정과 공유 링크를 유지했다. 별도 이름·연락처 수집 없이 site-settings/graduation2027 하위 messages, rsvp 컬렉션 사용. 공개 읽기·쓰기가 가능한 자료로만 구성하며 집계는 참고용. 운영 규칙 변경 없음.
 - 점검: 음원 Git 객체 해시 일치, JavaScript 구문 및 경로 확인. GitHub Pages 자동 배포 사용. Firebase Hosting 인증 문제는 별개이다.
+
+## 2026-12-22 — Firebase Hosting 자동 배포 인증 전환
+
+- master 69d4863 기준 배포 자격 증명 누락 확인. 학교 프로젝트 소유자 승인 후 키 없는 Google Cloud 워크로드 아이덴티티 풀 생성 및 IAM 정책 저장 확인.
+- .github/workflows/deploy-firebase.yml 및 운영 문서 갱신. GitHub 소유자와 저장소 고유 ID, master 배포 파일, push 및 workflow_dispatch 이벤트만 허용. site/ 밖에 임시 인증 파일 생성. Firestore 규칙 변경 없음.
+- 배포 검증은 해당 커밋의 GitHub Actions 실행 결과 및 운영 페이지 기준.

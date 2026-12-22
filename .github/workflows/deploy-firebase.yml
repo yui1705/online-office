@@ -2,12 +2,12 @@ name: Deploy to Firebase Hosting
 
 on:
   push:
-    branches:
-      - master
+    branches: [master]
   workflow_dispatch:
 
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
   group: firebase-hosting-live
@@ -15,15 +15,22 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.repository == 'yui1705/online-office' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
+      - uses: actions/checkout@v6
+        with:
+          path: site
+          persist-credentials: false
+      - name: Authenticate for Firebase Hosting
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: online-office-4fe31
+          workload_identity_provider: projects/604930336658/locations/global/workloadIdentityPools/hyoam-hosting/providers/github-hosting
       - name: Deploy to Firebase Hosting
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
-          repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_ONLINE_OFFICE_4FE31 }}
+          entryPoint: site
           projectId: online-office-4fe31
           channelId: live

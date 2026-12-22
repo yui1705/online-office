@@ -12,7 +12,7 @@
 
 작업 브랜치에서 수정·검증 → GitHub에 변경 반영 → `master`에 푸시 → GitHub Actions(`deploy-pages.yml`) 및 Firebase Hosting 라이브 배포(`firebase deploy --only hosting --project online-office-4fe31` 또는 GitHub Actions `deploy-firebase.yml`).
 
-`.github/workflows/deploy-firebase.yml`은 `master` 푸시와 수동 실행(`workflow_dispatch`)을 받는다. 저장소를 체크아웃한 뒤 `FirebaseExtended/action-hosting-deploy@v0`로 프로젝트 `online-office-4fe31`의 `live` 채널에 배포한다. GitHub Secrets의 `FIREBASE_SERVICE_ACCOUNT_ONLINE_OFFICE_4FE31`을 사용한다. 비밀 값은 문서에 복사하지 말고 GitHub 저장소 설정에서 관리한다. 현재 별도 빌드 단계는 없다. (2026-11-17 확인 기준, GitHub Actions의 `Deploy to Firebase Hosting` 워크플로는 Secret 미설정/오류로 즉시 실패하므로, Secret 복구 전까지는 로컬 Firebase CLI `firebase deploy --only hosting --project online-office-4fe31`로 라이브 배포를 수행한다. 로컬 배포 시 미커밋 파일이 함께 올라가지 않도록 주의한다.)
+2026-12-22 기준 Firebase 배포는 master push 또는 해당 브랜치에서 deploy-firebase.yml 수동 실행으로 진행한다. Google Cloud hyoam-hosting 풀의 github-hosting 공급업체에서 소유자·저장소 ID, 브랜치·워크플로·이벤트를 검사한다. 배포 주체에는 Firebase Hosting 관리자 역할만 부여한다. 인증 파일은 site/ 외부에 둔다.
 
 `.github/workflows/deploy-pages.yml`도 같은 조건으로 GitHub Pages 배포를 실행한다. 따라서 `master` 푸시는 두 배포 작업을 실행할 수 있다. GitLab으로만 푸시하거나 작업 브랜치에만 푸시하면 이 GitHub 자동 배포 조건을 충족하지 않는다.
 
@@ -65,7 +65,7 @@ python -m http.server 8092 --bind 127.0.0.1
 ## 배포 문제를 확인할 때
 
 - 자동 배포가 시작되지 않으면 푸시한 원격과 브랜치가 `origin`·`master`인지 확인한다.
-- Firebase 배포 실패는 Actions 로그, 프로젝트 ID, 서비스 계정 Secret과 권한을 확인한다. 비밀 값은 로그에 남기지 않는다.
+- Firebase 배포 실패는 Actions 로그, 프로젝트 ID, 워크로드 아이덴티티 공급업체 조건과 Hosting 권한을 확인한다. 비밀 값은 로그에 남기지 않는다.
 - 배포 후 화면이 이전 상태라면 실행한 워크플로의 커밋, 브라우저 캐시, `index.html`의 자산 버전을 확인한다.
 - 화면은 열리지만 데이터가 없으면 `data.json`, Google Sheets 소스·탭 이름·접근 권한, Firestore 연결·규칙, 브라우저 콘솔을 확인한다.
 - 문제가 있는 코드 배포를 되돌려야 하면 해당 변경을 되돌리는 커밋 또는 Firebase 배포 이력의 복원 기능을 검토한다. Hosting 복원으로 Firestore·외부 시트 데이터까지 복원되지는 않는다.
