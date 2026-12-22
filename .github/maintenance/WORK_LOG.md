@@ -148,3 +148,5 @@
 - master 69d4863 기준 배포 자격 증명 누락 확인. 학교 프로젝트 소유자 승인 후 키 없는 Google Cloud 워크로드 아이덴티티 풀 생성 및 IAM 정책 저장 확인.
 - .github/workflows/deploy-firebase.yml 및 운영 문서 갱신. GitHub 소유자와 저장소 고유 ID, master 배포 파일, push 및 workflow_dispatch 이벤트만 허용. site/ 밖에 임시 인증 파일 생성. Firestore 규칙 변경 없음.
 - 배포 검증은 해당 커밋의 GitHub Actions 실행 결과 및 운영 페이지 기준.
+
+- 첫 실행 51003878316에서 직접 연동 시 CLI 오류 확인. 직접 Hosting 역할을 회수하고 키 없는 hyoam-hosting-deploy 서비스 계정으로 변경. 해당 계정은 Hosting 관리자만 보유하며 저장소 고유 ID로 매핑한 subject만 연결했다.

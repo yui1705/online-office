@@ -27,6 +27,7 @@ jobs:
         uses: google-github-actions/auth@v3
         with:
           project_id: online-office-4fe31
+          service_account: hyoam-hosting-deploy@online-office-4fe31.iam.gserviceaccount.com
           workload_identity_provider: projects/604930336658/locations/global/workloadIdentityPools/hyoam-hosting/providers/github-hosting
       - name: Deploy to Firebase Hosting
         uses: FirebaseExtended/action-hosting-deploy@v0
