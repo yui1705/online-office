@@ -672,15 +672,26 @@
         </div>
       </div>
 
+      <div id="reviewBar" hidden style="padding:9px 14px;background:#fff4d6;color:#714309;font-size:13px;line-height:1.7">
+        <span id="reviewInfo" role="status"></span>
+        <button class="btn" id="scanPage" onclick="scanCurrent()">현재 쪽 OCR 가림</button>
+        <button class="btn btn-primary" id="reviewPage" onclick="checkReview()">이 페이지 확인</button>
+      </div>
+      <dialog id="pdfPassword" style="border:none;border-radius:12px">
+        <form method="dialog"><label for="openPassword">PDF 열기 암호</label>
+          <input type="password" autocomplete="off" id="openPassword" autofocus />
+          <button class="btn btn-primary" value="ok">열기</button><button class="btn" value="cancel">취소</button>
+        </form>
+      </dialog>
       <div class="Compare-banner" id="compareBanner">원본 비교 보기 중 (개인정보 삭제 전 원본 화면입니다)</div>
 
       <div class="preview-viewport" id="previewViewport">
         <div class="empty-state" id="emptyState">
           <h2>학생부 PDF 파일을 업로드해 주세요</h2>
           <p>
-            좌측 영역에 나이스(NEIS) 학생부 PDF 파일을 끌어다 놓으면<br/>
-            성명, 주민등록번호, 주소, 증명사진, 담임성명, 학교명, 하단 워터마크 등<br/>
-            모든 개인정보를 자동으로 찾아 깔끔하게 백지화합니다.
+            나이스 학생부는 자동으로 가림 처리합니다. 저장 전 결과를 확인하세요.<br/>
+            스캔본이나 다른 양식은 호환 모드에서 가림 후보를 검토하고<br/>
+            사진·성명 등 누락된 영역을 직접 가려 주세요.
           </p>
           <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">
             PDF 파일 선택하기
@@ -1673,40 +1684,22 @@
         const initialCount = state.files.length;
         for (const [index, file] of pdfFiles.entries()) {
           let stage = "원본 열기";
-          let pdfDocOrig, pdfDocRedacted;
+          let pdfDocOrig;
           try {
             const origBytes = new Uint8Array(await file.arrayBuffer());
-            pdfDocOrig = await pdfjsLib.getDocument({ data: origBytes.slice() }).promise;
-            stage = "학생부 양식 분석";
-            const parsed = analyzePDF(origBytes);
-            if (parsed.pages.length !== pdfDocOrig.numPages) {
-              throw new Error("페이지 수 불일치");
-            }
-            stage = "개인정보 삭제";
-            const customBoxes = [];
-            const { redactedBytes, redactedGuidesByPage, survivingBlocksByPage, totalRedactedCount } =
-              buildRedactedPDF(parsed, opts, customBoxes);
-            stage = "처리본 확인";
-            pdfDocRedacted = await pdfjsLib.getDocument({ data: redactedBytes.slice() }).promise;
-            if (pdfDocRedacted.numPages !== pdfDocOrig.numPages) {
-              throw new Error("페이지 수 불일치");
-            }
-            state.files.push({
-              name: file.name,
-              size: file.size,
-              parsed,
-              customBoxes,
-              redactedBytes,
-              aiPdfBytes: null,
-              redactedGuidesByPage,
-              survivingBlocksByPage,
-              totalRedactedCount,
-              pdfDocOrig,
-              pdfDocRedacted,
-              numPages: pdfDocOrig.numPages
-            });
+            pdfDocOrig = await openOriginal(origBytes);
+            stage = "첫 페이지 열기";
+            await pdfDocOrig.getPage(1);
+            const f = {name:file.name,size:file.size,pdfDocOrig,numPages:pdfDocOrig.numPages,
+              customBoxes:[],searched:new Set()};
+            try {
+              f.parsed = analyzePDF(origBytes);
+              if (f.parsed.pages.length !== f.numPages) f.parsed = null;
+            } catch { f.parsed = null; }
+            await rebuildSingleFile(f,opts);
+            state.files.push(f);
           } catch (err) {
-            await Promise.allSettled([pdfDocOrig?.destroy(), pdfDocRedacted?.destroy()]);
+            if (pdfDocOrig) await pdfDocOrig.destroy().catch(()=>{});
             const reason = err?.name === "PasswordException" ? "암호가 필요한 PDF" : stage + " 실패";
             failures.push(`${index + 1}번째 파일 — ${reason}`);
           }
@@ -1718,6 +1711,8 @@
             "\n나이스에서 다시 내려받은 학생부 PDF로 시도해 주세요.");
         }
         if (state.files.length === initialCount) return;
+        state.compareLocked = state.compareMode = false;
+        syncCompareUI();
 
         if (state.currentIndex === -1 && state.files.length > 0) {
           state.currentIndex = 0;
@@ -1749,16 +1744,7 @@
       try {
         const opts = readUIOptions();
         for (const f of state.files) {
-          const { redactedBytes, redactedGuidesByPage, survivingBlocksByPage, totalRedactedCount } = buildRedactedPDF(f.parsed, opts, f.customBoxes);
-          f.redactedBytes = redactedBytes;
-          f.aiPdfBytes = null;
-          f.redactedGuidesByPage = redactedGuidesByPage;
-          f.survivingBlocksByPage = survivingBlocksByPage;
-          f.totalRedactedCount = totalRedactedCount;
-          if (f.pdfDocRedacted) {
-            try { await f.pdfDocRedacted.destroy(); } catch (e) {}
-          }
-          f.pdfDocRedacted = await pdfjsLib.getDocument({ data: redactedBytes.slice() }).promise;
+          if (!f.visual) await rebuildSingleFile(f,opts);
         }
         updateUI();
         await renderCurrentPage();
@@ -1792,7 +1778,19 @@
     // =========================================================================
     // Preview Rendering & Interactive Custom Redaction Box Drawing
     // =========================================================================
+    let renderVersion = 0;
     async function renderCurrentPage() {
+      const version = ++renderVersion;
+      showReview(state.files[state.currentIndex]);
+      try { await renderPreview(version); }
+      catch {
+        if (version !== renderVersion) return;
+        document.getElementById("canvasWrapper").style.display = "none";
+        alert("이 페이지를 표시할 수 없습니다. 원본 PDF를 다시 확인해 주세요.");
+      }
+    }
+
+    async function renderPreview(version) {
       const emptyState = document.getElementById("emptyState");
       const canvasWrapper = document.getElementById("canvasWrapper");
       if (state.currentIndex < 0 || state.currentIndex >= state.files.length) {
@@ -1805,7 +1803,8 @@
       canvasWrapper.style.display = "block";
 
       const fileEntry = state.files[state.currentIndex];
-      const doc = state.compareMode ? fileEntry.pdfDocOrig : fileEntry.pdfDocRedacted;
+      document.getElementById("pdfCanvas").width = 0;
+      const doc = state.compareMode || fileEntry.visual ? fileEntry.pdfDocOrig : fileEntry.pdfDocRedacted;
       const pageNum = Math.max(1, Math.min(state.currentPage, fileEntry.numPages));
       state.currentPage = pageNum;
 
@@ -1819,7 +1818,14 @@
       }
 
       const page = await doc.getPage(pageNum);
-      const viewport = page.getViewport({ scale: state.zoom });
+      if (version !== renderVersion) return;
+      if (fileEntry.visual && !fileEntry.searched.has(pageNum)) {
+        fileEntry.searched.add(pageNum);
+        try { await findTextRows(fileEntry,pageNum,page); } catch { /* manual review */ }
+        updateUI();
+      }
+      if (version !== renderVersion) return;
+      const viewport = page.getViewport({ scale: fitScale(page,state.zoom) });
 
       const pdfCanvas = document.getElementById("pdfCanvas");
       const overlayCanvas = document.getElementById("overlayCanvas");
@@ -1828,14 +1834,24 @@
       overlayCanvas.width = viewport.width;
       overlayCanvas.height = viewport.height;
 
-      const ctx = pdfCanvas.getContext("2d");
+      // Keep unmasked pixels off screen until all masks have been painted.
+      const surface = fileEntry.visual && !state.compareMode ? document.createElement("canvas") : pdfCanvas;
+      surface.width = pdfCanvas.width;
+      surface.height = pdfCanvas.height;
+      const ctx = surface.getContext("2d");
       state.renderTask = page.render({ canvasContext: ctx, viewport });
       try {
         await state.renderTask.promise;
       } catch (e) {
         if (e.name === "RenderingCancelledException") return;
+        throw e;
       }
-
+      if (version !== renderVersion) return;
+      if (surface !== pdfCanvas) {
+        maskPixels(ctx,fileEntry,pageNum);
+        pdfCanvas.getContext("2d").drawImage(surface,0,0);
+      }
+      showReview(fileEntry,true);
       drawOverlayGuides();
     }
 
@@ -1852,7 +1868,9 @@
       const scaleY = overlayCanvas.height / PDF_HEIGHT;
 
       if (showGuides && !state.compareMode) {
-        const guides = fileEntry.redactedGuidesByPage[state.currentPage] || [];
+        const guides = fileEntry.visual ? fileEntry.customBoxes.filter(b=>b.page===state.currentPage)
+          .map(b=>({...b,label:b.auto?"자동 후보":"직접 가림",custom:true})) :
+          fileEntry.redactedGuidesByPage[state.currentPage] || [];
         ctx.save();
         for (const g of guides) {
           const cx = g.x * scaleX;
@@ -1910,7 +1928,7 @@
 
     const overlayCanvasEl = document.getElementById("overlayCanvas");
     overlayCanvasEl.addEventListener("mousedown", e => {
-      if (!state.drawMode || state.currentIndex < 0) return;
+      if (!state.drawMode || state.currentIndex < 0 || state.compareMode) return;
       const rect = overlayCanvasEl.getBoundingClientRect();
       state.isDragging = true;
       state.dragStart = { x: e.clientX - rect.left, y: e.clientY - rect.top };
@@ -1940,8 +1958,7 @@
         return;
       }
 
-      const cw = overlayCanvasEl.width;
-      const ch = overlayCanvasEl.height;
+      const {width:cw,height:ch} = overlayCanvasEl.getBoundingClientRect();
       const pdfX = (Math.min(s.x, c.x) / cw) * PDF_WIDTH;
       const pdfW = (pxW / cw) * PDF_WIDTH;
       const pdfY = (1 - Math.max(s.y, c.y) / ch) * PDF_HEIGHT;
@@ -1962,27 +1979,173 @@
       await renderCurrentPage();
     });
 
-    async function rebuildSingleFile(fileEntry) {
-      const opts = readUIOptions();
-      const { redactedBytes, redactedGuidesByPage, survivingBlocksByPage, totalRedactedCount } = buildRedactedPDF(
-        fileEntry.parsed,
-        opts,
-        fileEntry.customBoxes
-      );
-      fileEntry.redactedBytes = redactedBytes;
-      fileEntry.aiPdfBytes = null;
-      fileEntry.redactedGuidesByPage = redactedGuidesByPage;
-      fileEntry.survivingBlocksByPage = survivingBlocksByPage;
-      fileEntry.totalRedactedCount = totalRedactedCount;
-      if (fileEntry.pdfDocRedacted) {
-        try { await fileEntry.pdfDocRedacted.destroy(); } catch (e) {}
+    async function openOriginal(bytes) {
+      const task = pdfjsLib.getDocument({data:bytes.slice(), isEvalSupported:false});
+      task.onPassword = (submit, reason) => {
+        const dialog = document.getElementById("pdfPassword");
+        const input = dialog.querySelector("input");
+        dialog.querySelector("label").textContent = reason === 2 ? "암호가 틀렸습니다. 다시 입력하세요." : "PDF 열기 암호";
+        dialog.returnValue = "";
+        dialog.onclose = () => {
+          const value = input.value;
+          input.value = "";
+          if (dialog.returnValue === "ok" && value) submit(value);
+          else submit(Object.assign(new Error("암호 입력 취소"), {name:"PasswordException"}));
+        };
+        dialog.showModal();
+      };
+      try { return await task.promise; }
+      catch (error) { await task.destroy().catch(()=>{}); throw error; }
+    }
+
+    // Coordinates are relative to the displayed page, including crop and rotation.
+    function maskPixels(ctx, f, n) {
+      const sx = ctx.canvas.width / PDF_WIDTH, sy = ctx.canvas.height / PDF_HEIGHT;
+      ctx.save();
+      ctx.fillStyle = "#fff";
+      for (const b of f.customBoxes.filter(b => b.page === n)) {
+        ctx.fillRect(Math.floor(b.x*sx)-1, Math.floor((PDF_HEIGHT-b.y-b.h)*sy)-1,
+          Math.ceil(b.w*sx)+3, Math.ceil(b.h*sy)+3);
       }
-      fileEntry.pdfDocRedacted = await pdfjsLib.getDocument({ data: redactedBytes.slice() }).promise;
+      ctx.restore();
+    }
+
+    function needsReview(f) {
+      return f.visual && (!f.customBoxes.length || f.reviewed.size !== f.numPages);
+    }
+
+    function showReview(f, ready = false) {
+      const bar = document.getElementById("reviewBar");
+      bar.hidden = !f?.visual;
+      if (bar.hidden) return;
+      const n = state.currentPage;
+      const button = document.getElementById("reviewPage");
+      button.disabled = !ready || state.compareMode || !f.customBoxes.length;
+      document.getElementById("scanPage").disabled = !ready || state.compareMode;
+      button.textContent = f.reviewed.has(n) ? "확인 취소" : "이 페이지 확인";
+      document.getElementById("reviewInfo").textContent =
+        "호환 모드 · " + f.reviewed.size + "/" + f.numPages + "쪽 확인 · " +
+        (f.customBoxes.length ? "누락된 사진·이름·주소 등을 직접 가린 뒤 각 쪽을 확인하세요." :
+          "가림 영역이 없습니다. OCR 또는 직접 가림 후 확인하세요.") +
+        " 오른쪽 자동 삭제 설정은 적용되지 않습니다.";
+    }
+
+    function checkReview() {
+      const f = state.files[state.currentIndex], n = state.currentPage;
+      if (!f?.visual || state.compareMode || document.getElementById("reviewPage").disabled) return;
+      if (f.reviewed.has(n)) f.reviewed.delete(n);
+      else f.reviewed.add(n);
+      updateUI();
+      const next = f.reviewed.has(n) && Array.from({length:f.numPages},(_,i)=>i+1).find(i=>!f.reviewed.has(i));
+      if (next) jumpToPage(next);
+      else showReview(f,true);
+    }
+
+    function ocrLinesOf(data) {
+      return data?.lines || data?.blocks?.flatMap(b => b.paragraphs.flatMap(p => p.lines)) || [];
+    }
+
+    function suggestMasks(f,n,rows,width,height) {
+      const oldCount = f.customBoxes.length;
+      for (const row of rows) {
+        const text = row.text.replace(/\s/g,"");
+        if (!/성명|주민등록|생년월일|주소|담임|학번|졸업대장|연락처|전화번호|[0-9]{6}[-–]?[1-8][0-9*]{6}|01[016789]-?\d{3,4}-?\d{4}|@/.test(text)) continue;
+        const {x0,y0,x1,y1} = row.bbox;
+        const top = Math.max(0,y0/height*PDF_HEIGHT-3), bottom = Math.min(PDF_HEIGHT,y1/height*PDF_HEIGHT+3);
+        if (!(bottom>top && x1>x0)) continue;
+        if (f.customBoxes.some(b=>b.auto && b.page===n && Math.abs(b.y-(PDF_HEIGHT-bottom))<3)) continue;
+        f.customBoxes.push({page:n,id:"auto_"+n+"_"+Date.now()+"_"+f.customBoxes.length,
+          x:0,y:PDF_HEIGHT-bottom,w:PDF_WIDTH,h:bottom-top,auto:true});
+      }
+      if (oldCount !== f.customBoxes.length) {
+        f.reviewed.delete(n);
+        f.aiPdfBytes = null;
+      }
+      f.totalRedactedCount = f.customBoxes.length;
+      return f.customBoxes.length-oldCount;
+    }
+
+    async function findTextRows(f,n,page) {
+      const vp = page.getViewport({scale:1});
+      const rows = [];
+      for (const item of (await page.getTextContent()).items) {
+        if (!item.str?.trim()) continue;
+        const m = pdfjsLib.Util.transform(vp.transform,item.transform);
+        const h = Math.hypot(m[2],m[3]) || 10;
+        if (Math.abs(m[1])>0.1) continue;
+        let row = rows.find(r=>Math.abs(r.y-m[5])<3);
+        if (!row) {
+          row = {text:"",y:m[5],bbox:{x0:0,x1:vp.width,y0:m[5]-h*1.15,y1:m[5]+h*.35}};
+          rows.push(row);
+        }
+        row.text += item.str;
+      }
+      suggestMasks(f,n,rows,vp.width,vp.height);
+    }
+
+    async function scanCurrent() {
+      const f = state.files[state.currentIndex], n = state.currentPage;
+      if (!f?.visual || state.compareMode) return;
+      showLoading("현재 페이지에서 개인정보가 있을 수 있는 줄을 찾는 중…");
+      try {
+        const page = await f.pdfDocOrig.getPage(n);
+        const canvas = document.createElement("canvas");
+        const viewport = page.getViewport({scale:fitScale(page,2)});
+        canvas.width = viewport.width; canvas.height = viewport.height;
+        await page.render({canvasContext:canvas.getContext("2d"),viewport}).promise;
+        const worker = await getTesseractWorker();
+        const result = await worker.recognize(canvas,{}, {blocks:true});
+        if (!suggestMasks(f,n,ocrLinesOf(result.data),canvas.width,canvas.height))
+          alert("추가 후보를 찾지 못했습니다. 사진과 개인정보를 직접 가려 주세요.");
+        updateUI();
+        await renderCurrentPage();
+      } catch { alert("문자 인식에 실패했습니다. 마우스로 직접 가려 주세요."); }
+      finally { hideLoading(); }
+    }
+
+    function fitScale(page,scale) {
+      const v = page.getViewport({scale:1});
+      return Math.min(scale,4096/Math.max(v.width,v.height),Math.sqrt(12000000/(v.width*v.height)));
+    }
+
+    async function rebuildSingleFile(f, options = readUIOptions()) {
+      f.aiPdfBytes = null;
+      if (f.visual) {
+        f.reviewed.delete(state.currentPage);
+        f.totalRedactedCount = f.customBoxes.length;
+        return;
+      }
+      const old = f.pdfDocRedacted;
+      let doc;
+      try {
+        if (!f.parsed) throw new Error("양식 확인 필요");
+        const result = buildRedactedPDF(f.parsed,options,f.customBoxes);
+        if (!result.totalRedactedCount || f.parsed.studentNameHashes.length < 2 ||
+            f.parsed.pages.some(p=>!p.origChunks.some(c=>/BT[\r\n]+/.test(c)))) throw new Error("양식 확인 필요");
+        doc = await pdfjsLib.getDocument({data:result.redactedBytes.slice(),isEvalSupported:false}).promise;
+        if (doc.numPages !== f.numPages) throw new Error("페이지 수 불일치");
+        for (let n=1;n<=doc.numPages;n++) {
+          const page = await doc.getPage(n);
+          if (page.ref?.num !== f.parsed.pages[n-1].pageObjId || page.rotate) throw new Error("페이지 배치 확인 필요");
+        }
+        Object.assign(f,result,{pdfDocRedacted:doc});
+      } catch {
+        if (doc) await doc.destroy().catch(()=>{});
+        f.visual = true;
+        f.parsed = null;
+        f.pdfDocRedacted = null;
+        f.redactedGuidesByPage = {};
+        f.survivingBlocksByPage = {};
+        f.reviewed = new Set();
+        f.totalRedactedCount = f.customBoxes.length;
+      }
+      if (old) await old.destroy().catch(()=>{});
     }
 
     async function removeCustomBox(boxId) {
       if (state.currentIndex < 0) return;
       const fileEntry = state.files[state.currentIndex];
+      fileEntry.reviewed?.delete(fileEntry.customBoxes.find(b=>b.id===boxId)?.page);
       fileEntry.customBoxes = fileEntry.customBoxes.filter(b => b.id !== boxId);
       await rebuildSingleFile(fileEntry);
       updateUI();
@@ -1994,6 +2157,7 @@
       const fileEntry = state.files[state.currentIndex];
       if (fileEntry.customBoxes.length === 0) return;
       fileEntry.customBoxes = [];
+      fileEntry.reviewed?.clear();
       await rebuildSingleFile(fileEntry);
       updateUI();
       await renderCurrentPage();
@@ -2002,6 +2166,10 @@
     // =========================================================================
     // Navigation, Compare Mode & UI Sync
     // =========================================================================
+    function escapeName(name) {
+      return name.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll('"',"&quot;");
+    }
+
     function updateUI() {
       const hasFiles = state.files.length > 0;
       document.getElementById("fileCount").textContent = state.files.length;
@@ -2012,6 +2180,8 @@
       document.getElementById("pageInput").disabled = !hasFiles;
 
       const listEl = document.getElementById("fileList");
+      document.getElementById("btnDownloadCurrent").disabled = !hasFiles || needsReview(state.files[state.currentIndex]);
+      document.getElementById("btnDownloadAll").disabled = !hasFiles || state.files.some(needsReview);
       if (!hasFiles) {
         listEl.innerHTML = `<div style="text-align:center; color: var(--text-muted); font-size: 12px; padding: 30px 10px;">업로드된 PDF 파일이 없습니다.</div>`;
         document.getElementById("totalRedactedBadge").textContent = "0건 삭제됨";
@@ -2022,19 +2192,19 @@
       listEl.innerHTML = state.files.map((f, idx) => `
         <div class="file-card ${idx === state.currentIndex ? "active" : ""}" onclick="selectFile(${idx})">
           <div class="file-card-header">
-            <div class="file-name" title="${f.name}">${f.name}</div>
+            <div class="file-name" title="${escapeName(f.name)}">${escapeName(f.name)}</div>
             <button class="file-remove" title="목록에서 제거" onclick="removeFile(event, ${idx})">×</button>
           </div>
           <div class="file-meta">
             <span>총 ${f.numPages}페이지</span>
-            <span class="badge-count">개인정보 ${f.totalRedactedCount}건 삭제됨</span>
+            <span class="badge-count">${f.visual ? (needsReview(f) ? "검토 필요" : "확인 완료") : "자동 가림 "+f.totalRedactedCount+"건"}</span>
           </div>
         </div>
       `).join("");
 
       const curFile = state.files[state.currentIndex];
       if (curFile) {
-        document.getElementById("totalRedactedBadge").textContent = `현재 파일 ${curFile.totalRedactedCount}건 삭제됨`;
+        document.getElementById("totalRedactedBadge").textContent = curFile.visual ? `가림 영역 ${curFile.customBoxes.length}개` : `자동 가림 ${curFile.totalRedactedCount}건`;
         document.getElementById("customBoxCount").textContent = curFile.customBoxes.length;
         const cbList = document.getElementById("customBoxList");
         if (curFile.customBoxes.length === 0) {
@@ -2052,6 +2222,8 @@
 
     async function selectFile(idx) {
       if (idx < 0 || idx >= state.files.length) return;
+      state.compareLocked = state.compareMode = false;
+      syncCompareUI();
       state.currentIndex = idx;
       state.currentPage = 1;
       updateUI();
@@ -2063,7 +2235,7 @@
       const removed = state.files.splice(idx, 1)[0];
       if (removed) {
         try { await removed.pdfDocOrig.destroy(); } catch (err) {}
-        try { await removed.pdfDocRedacted.destroy(); } catch (err) {}
+        try { await removed.pdfDocRedacted?.destroy(); } catch (err) {}
       }
       if (state.files.length === 0) {
         state.currentIndex = -1;
@@ -2079,7 +2251,7 @@
     async function clearAllFiles() {
       for (const f of state.files) {
         try { await f.pdfDocOrig.destroy(); } catch (err) {}
-        try { await f.pdfDocRedacted.destroy(); } catch (err) {}
+        try { await f.pdfDocRedacted?.destroy(); } catch (err) {}
       }
       state.files = [];
       state.currentIndex = -1;
@@ -2447,7 +2619,7 @@
 
         if (activePagesInBatch.length === 0) continue;
 
-        const synthDoc = await pdfjsLib.getDocument({ data: ocrPdfBuf }).promise;
+        const synthDoc = await pdfjsLib.getDocument({ data: ocrPdfBuf, isEvalSupported:false }).promise;
         try {
           for (const { pNum, batchSlice } of activePagesInBatch) {
             const page = await synthDoc.getPage(pNum);
@@ -2878,16 +3050,18 @@
     }
 
     async function getOrBuildAiCompatiblePDF(fileEntry, onPageProgress) {
+      if (needsReview(fileEntry)) throw new Error("가림 영역을 지정하고 모든 페이지를 확인해 주세요.");
       if (fileEntry.aiPdfBytes) {
         return fileEntry.aiPdfBytes;
       }
 
       // 1. Decode all unique Type 3 glyph hashes in this document via compact OCR sheet
-      await decodeGlyphHashesWithOCR(fileEntry, (msg) => {
+      const pixelOnly = fileEntry.visual || fileEntry.customBoxes.length > 0;
+      if (!pixelOnly) await decodeGlyphHashesWithOCR(fileEntry, (msg) => {
         showLoading(msg);
       });
 
-      const doc = fileEntry.pdfDocRedacted;
+      const doc = fileEntry.visual ? fileEntry.pdfDocOrig : fileEntry.pdfDocRedacted;
       const totalPages = fileEntry.numPages;
       const pageImages = [];
       const offCanvas = document.createElement("canvas");
@@ -2900,7 +3074,7 @@
         }
         const page = await doc.getPage(p);
         const baseViewport = page.getViewport({ scale: 1.0 });
-        const renderViewport = page.getViewport({ scale: AI_PDF_RENDER_SCALE });
+        const renderViewport = page.getViewport({ scale: fitScale(page, AI_PDF_RENDER_SCALE) });
 
         const pxW = Math.round(renderViewport.width);
         const pxH = Math.round(renderViewport.height);
@@ -2911,17 +3085,18 @@
         offCtx.fillRect(0, 0, pxW, pxH);
 
         await page.render({ canvasContext: offCtx, viewport: renderViewport }).promise;
+        if (pixelOnly) maskPixels(offCtx,fileEntry,p);
         const jpegDataUrl = offCanvas.toDataURL("image/jpeg", AI_PDF_JPEG_QUALITY);
         const jpegBytes = dataUrlToUint8Array(jpegDataUrl);
 
-        let textLines = buildPageUnicodeLines(fileEntry, p);
+        let textLines = pixelOnly ? [] : buildPageUnicodeLines(fileEntry, p);
 
         // Fallback if the uploaded PDF had no Type 3 BT...ET blocks on this page
         if (textLines.length === 0 && typeof Tesseract !== "undefined") {
           try {
             const worker = await getTesseractWorker();
-            const res = await worker.recognize(offCanvas);
-            const ocrLines = (res && res.data && res.data.lines) ? res.data.lines : [];
+            const res = await worker.recognize(offCanvas, {}, {blocks:true});
+            const ocrLines = ocrLinesOf(res.data);
             const pageW = baseViewport.width || PDF_WIDTH;
             const pageH = baseViewport.height || PDF_HEIGHT;
             textLines = ocrLines
