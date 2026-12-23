@@ -2053,9 +2053,13 @@
         const {x0,y0,x1,y1} = row.bbox;
         const top = Math.max(0,y0/height*PDF_HEIGHT-3), bottom = Math.min(PDF_HEIGHT,y1/height*PDF_HEIGHT+3);
         if (!(bottom>top && x1>x0)) continue;
-        if (f.customBoxes.some(b=>b.auto && b.page===n && Math.abs(b.y-(PDF_HEIGHT-bottom))<3)) continue;
+        const left = row.vertical ? Math.max(0,x0/width*PDF_WIDTH-3) : 0;
+        const right = row.vertical ? Math.min(PDF_WIDTH,x1/width*PDF_WIDTH+3) : PDF_WIDTH;
+        if (!(right>left)) continue;
+        if (f.customBoxes.some(b=>b.auto && b.page===n && Math.abs(b.x-left)<3 &&
+          Math.abs(b.y-(PDF_HEIGHT-bottom))<3 && Math.abs(b.w-(right-left))<3)) continue;
         f.customBoxes.push({page:n,id:"auto_"+n+"_"+Date.now()+"_"+f.customBoxes.length,
-          x:0,y:PDF_HEIGHT-bottom,w:PDF_WIDTH,h:bottom-top,auto:true});
+          x:left,y:PDF_HEIGHT-bottom,w:right-left,h:bottom-top,auto:true});
       }
       if (oldCount !== f.customBoxes.length) {
         f.reviewed.delete(n);
@@ -2072,10 +2076,13 @@
         if (!item.str?.trim()) continue;
         const m = pdfjsLib.Util.transform(vp.transform,item.transform);
         const h = Math.hypot(m[2],m[3]) || 10;
-        if (Math.abs(m[1])>0.1) continue;
-        let row = rows.find(r=>Math.abs(r.y-m[5])<3);
+        const vertical = Math.abs(m[1]) > Math.abs(m[0]);
+        const axis = vertical ? m[4] : m[5];
+        let row = rows.find(r=>r.vertical===vertical && Math.abs(r.axis-axis)<3);
         if (!row) {
-          row = {text:"",y:m[5],bbox:{x0:0,x1:vp.width,y0:m[5]-h*1.15,y1:m[5]+h*.35}};
+          row = {text:"",axis,vertical,bbox:vertical
+            ? {x0:axis-h*1.15,x1:axis+h*1.15,y0:0,y1:vp.height}
+            : {x0:0,x1:vp.width,y0:axis-h*1.15,y1:axis+h*1.15}};
           rows.push(row);
         }
         row.text += item.str;
