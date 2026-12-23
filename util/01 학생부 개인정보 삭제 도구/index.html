@@ -1092,7 +1092,13 @@
       }
       for (let i = 0; i < positions.length; i++) {
         const p = positions[i];
-        const end = i + 1 < positions.length ? positions[i + 1].start : str.indexOf("startxref", p.bodyStart);
+        // Only rewrite this object's body. The last object can be followed by
+        // xref and trailer, which must remain at their original byte offsets.
+        const limit = positions[i + 1]?.start ?? str.length;
+        const marker = str.lastIndexOf("endobj", limit - 1);
+        if (marker < p.bodyStart) throw new Error("PDF 객체의 끝을 확인할 수 없습니다.");
+        let end = marker + 6;
+        while (end < limit && /[\r\n\t ]/.test(str[end])) end++;
         objs[p.id] = { id: p.id, start: p.start, bodyStart: p.bodyStart, end, raw: str.slice(p.bodyStart, end) };
       }
 
@@ -1267,7 +1273,7 @@
       const footerPrefix = `\r\nendstream\r\n`;
       const footerSuffix = `endobj\r\n`;
       const used = header.length + 3 + footerPrefix.length + footerSuffix.length;
-      if (used > totalAvail) return;
+      if (used > totalAvail) throw new Error("이미지를 안전하게 삭제할 수 없습니다.");
       const pad = " ".repeat(totalAvail - used);
       let pos = obj.bodyStart;
       pos += writeAsciiToBuffer(outBuf, header, pos);
@@ -1579,7 +1585,9 @@
               if (!replaceStreamInPlace(outBuf, targetObj, comp)) {
                 const aggressiveMinified = minified.replace(/(\.\d)\d+/g, "$1").replace(/[ \t]+/g, " ");
                 comp = pako.deflate(latin1ToBytes(aggressiveMinified), { level: 9 });
-                replaceStreamInPlace(outBuf, targetObj, comp);
+                if (!replaceStreamInPlace(outBuf, targetObj, comp)) {
+                  throw new Error("가림 처리 내용을 PDF에 안전하게 기록할 수 없습니다.");
+                }
               }
             }
           } else if (opts.wipeBinary) {
@@ -1661,31 +1669,55 @@
 
       try {
         const opts = readUIOptions();
-        for (const file of pdfFiles) {
-          const ab = await file.arrayBuffer();
-          const origBytes = new Uint8Array(ab);
-          const parsed = analyzePDF(origBytes);
-          const customBoxes = [];
-          const { redactedBytes, redactedGuidesByPage, survivingBlocksByPage, totalRedactedCount } = buildRedactedPDF(parsed, opts, customBoxes);
-
-          const pdfDocOrig = await pdfjsLib.getDocument({ data: origBytes.slice() }).promise;
-          const pdfDocRedacted = await pdfjsLib.getDocument({ data: redactedBytes.slice() }).promise;
-
-          state.files.push({
-            name: file.name,
-            size: file.size,
-            parsed,
-            customBoxes,
-            redactedBytes,
-            aiPdfBytes: null,
-            redactedGuidesByPage,
-            survivingBlocksByPage,
-            totalRedactedCount,
-            pdfDocOrig,
-            pdfDocRedacted,
-            numPages: parsed.pages.length || pdfDocRedacted.numPages
-          });
+        const failures = [];
+        const initialCount = state.files.length;
+        for (const [index, file] of pdfFiles.entries()) {
+          let stage = "원본 열기";
+          let pdfDocOrig, pdfDocRedacted;
+          try {
+            const origBytes = new Uint8Array(await file.arrayBuffer());
+            pdfDocOrig = await pdfjsLib.getDocument({ data: origBytes.slice() }).promise;
+            stage = "학생부 양식 분석";
+            const parsed = analyzePDF(origBytes);
+            if (parsed.pages.length !== pdfDocOrig.numPages) {
+              throw new Error("페이지 수 불일치");
+            }
+            stage = "개인정보 삭제";
+            const customBoxes = [];
+            const { redactedBytes, redactedGuidesByPage, survivingBlocksByPage, totalRedactedCount } =
+              buildRedactedPDF(parsed, opts, customBoxes);
+            stage = "처리본 확인";
+            pdfDocRedacted = await pdfjsLib.getDocument({ data: redactedBytes.slice() }).promise;
+            if (pdfDocRedacted.numPages !== pdfDocOrig.numPages) {
+              throw new Error("페이지 수 불일치");
+            }
+            state.files.push({
+              name: file.name,
+              size: file.size,
+              parsed,
+              customBoxes,
+              redactedBytes,
+              aiPdfBytes: null,
+              redactedGuidesByPage,
+              survivingBlocksByPage,
+              totalRedactedCount,
+              pdfDocOrig,
+              pdfDocRedacted,
+              numPages: pdfDocOrig.numPages
+            });
+          } catch (err) {
+            await Promise.allSettled([pdfDocOrig?.destroy(), pdfDocRedacted?.destroy()]);
+            const reason = err?.name === "PasswordException" ? "암호가 필요한 PDF" : stage + " 실패";
+            failures.push(`${index + 1}번째 파일 — ${reason}`);
+          }
         }
+        if (failures.length) {
+          alert(`PDF ${pdfFiles.length}개 중 ${failures.length}개를 제외했습니다.\n` +
+            failures.slice(0, 10).join("\n") +
+            (failures.length > 10 ? `\n외 ${failures.length - 10}개` : "") +
+            "\n나이스에서 다시 내려받은 학생부 PDF로 시도해 주세요.");
+        }
+        if (state.files.length === initialCount) return;
 
         if (state.currentIndex === -1 && state.files.length > 0) {
           state.currentIndex = 0;
