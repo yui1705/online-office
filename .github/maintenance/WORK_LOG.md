@@ -168,3 +168,41 @@
 
 ## 2026-12-23 — 졸업식 주차 안내 추가
 - master fbf00cd 기준. graduation/index.html 오시는 길의 주소 복사와 지도 버튼 사이에 개운중학교 운동장 주차 안내 추가. 그 외 초대장 내용이 그대로인지 대조 완료. 배포 결과는 해당 커밋의 Actions 참조.
+
+## 2026-12-23 12:40 KST — 학생부 PDF 업로드 오류 조사
+- 요청 및 시작 상태: Invalid PDF structure 발생. update/second-semester-timetable edc5444, 기존 mini_game/index.html 수정 및 .tmp-remote-compare/, mini_game/roadfighter/, tools/ 미추적 보존. 크롬 정상 열림, 검증 후 도구만 운영 반영 요청.
+- 진행: 합성 PDF로 기존 Invalid PDF structure 재현. util/01 학생부 개인정보 삭제 도구/index.html에서 endobj 경계 제한, 기록 실패 차단, 원본·처리본 페이지 수 검사와 파일별 오류 분리. Node로 내장 JS 구문, PDF.js 재열기, xref·본문 유지와 대상 제거, 혼합 3개 중 정상 2개 처리 확인. 로컬 DNS 실패로 GitHub 연결 도구를 사용해 master 대상 파일 SHA 일치 확인.
+- 결과: GitHub master에 도구 한 파일만 c4e049d 커밋 반영, 로컬과 원격 파일 SHA 동일. Actions Firebase Hosting 51240367778 및 Pages 51240367626 성공. 운영 URL 업로드 화면 및 초기 콘솔 오류 없음 확인. 실제 학생부 및 모바일 미검증. 로컬 브랜치 변경·커밋·푸시 없이 도구와 이 로그 수정 유지. 후속 작업 시 최신 master와 먼저 동기화하고 실제 파일 재시도 결과 확인.
+
+## 2026-12-23 12:48 KST — 학생부 PDF 형식 호환성 개선
+- 요청: 다양한 학생부 업로드 지원. 로컬 edc5444 작업 브랜치에서 앞선 도구 변경과 로그, 기존 게임 등 변경 유지. 운영 master c4e049d의 도구와 로컬 해시 일치. 자동 분석 실패 시 육안 검토 및 안전한 출력 경로 검토.
+- 변경: util/01 학생부 개인정보 삭제 도구/index.html만 GitHub master b752319 반영. 암호 대화상자, 비표준 PDF 호환 모드, 텍스트 줄 가림 후보·쪽별 OCR·직접 가림, 모든 쪽 검토 및 가림 확인 전 개별/ZIP 저장 차단, 가린 화면을 기반으로 텍스트 재인식. 로컬 내장 JS 및 PDF.js 시험 통과(기존 구조 보존, 혼합 파일, 가림 좌표, 검토 무효화, 비압축 PDF 전화번호와 회전 페이지). 로컬 브라우저 연결 시간 초과. 실자료 미사용.
+- b752319 Firebase 및 Pages 성공. 운영 화면에서 가상 2쪽 PDF 업로드와 0/2, 1/2 저장 차단, 2/2 저장 활성화 확인. 90도 회전 쪽 전화번호 누락 발견 후 세로 방향 영역 처리 추가, 합성 PDF 양쪽 모두 탐지 및 좌표 확인. master 6c86662 도구만 반영.
+- 결과: Firebase 51241942393 및 Pages 51241942474 성공. 운영에서 가상 PDF 재시험 시 1쪽 가림 1개, 90도 회전 2쪽 누적 2개 확인, 검토 전 저장 잠금 및 2/2 후 PDF 다운로드 이벤트 확인, 콘솔 오류 없음. 시험 파일 삭제. 실학생부, 암호 입력, 스캔 OCR 정확도, 모바일 및 저장본 내용은 미검증. 로컬 작업 브랜치는 도구와 로그 미커밋 유지, 후속 작업 시 원격 master와 동기화 필요.
+
+## 2026-12-24 10:50 KST — 왼쪽 사이드바 '자주 쓰는 업무'에 '효암고 진학 도우미' 메뉴 추가
+
+- 작업자: Antigravity
+- 상태: 완료
+- 요청과 목적: 효암고 온라인 교무실 왼쪽 사이드바 '자주 쓰는 업무' 영역에서 '학교 홈페이지' 아래에 '효암고 진학 도우미' 메뉴를 추가하고 배포된 진학 도우미 사이트(`https://yangtea-jinhak.web.app/`)로 연결.
+- 시작 상태: 브랜치 `update/second-semester-timetable`, HEAD `edc5444` (`Fix right options panel flex shrinking and clipping in student record tool`). 기존 미커밋 변경(`.github/maintenance/WORK_LOG.md`, `mini_game/index.html`, `util/01 학생부 개인정보 삭제 도구/index.html`, `.tmp-remote-compare/`, `mini_game/roadfighter/`, `tools/`) 존재 및 보존.
+- 실제 작업 과정:
+  1. `https://yangtea-jinhak.web.app/` 응답(HTTP 200, `<title>대학 지도 | 효암고 진학 도우미</title>`)을 확인했다.
+  2. `data.json`의 `publicLinks` 배열에서 `학교 홈페이지`(`school-home`) 바로 아래에 `효암고 진학 도우미`(`id: "hyoam-jinhak"`, `url: "https://yangtea-jinhak.web.app/"`, `icon: "graduation-cap"`) 항목을 추가했다.
+  3. `js/main.js`의 `renderSidebarQuickLinks()`가 기존에 `.slice(0, 5)`로 최대 5개만 출력해 6번째 항목이 잘리는 것을 확인하고 `.slice(0, 5)` 제한을 제거했으며, 외부 링크에 `rel="noopener noreferrer"`를 추가했다.
+  4. 항목 추가로 세로 높이가 낮은 데스크톱 화면에서 사이드바 하단이 잘리지 않도록 `css/style.css`의 `.sidebar`에 `overflow-y: auto;`를 추가했다.
+  5. 브라우저 캐시 반영을 위해 `index.html`의 `css/style.css`와 `js/main.js` 쿼리 버전을 `?v=20261224-jinhak-link-01`로 갱신했다.
+- 변경 파일 또는 외부 데이터 위치: `data.json`, `js/main.js`, `css/style.css`, `index.html`, `.github/maintenance/WORK_LOG.md` (Firestore 및 외부 시트 변경 없음).
+- 검증: `node --check js/main.js` 구문 검사 통과, `data.json` 파싱 및 `getQuickLinks()` 조합 순서(5번 `학교 홈페이지`, 6번 `효암고 진학 도우미`) 검증 통과, `https://yangtea-jinhak.web.app/` HTTP 200 확인, `git diff --check` 통과. 로컬 브라우저 렌더링(Chrome DevTools 미연결 상태) 및 모바일 실기기 화면은 미검증.
+- 결과: 왼쪽 사이드바 '자주 쓰는 업무' 목록의 '학교 홈페이지' 아래에 '효암고 진학 도우미' 링크가 표시되며 클릭 시 새 탭에서 `https://yangtea-jinhak.web.app/`가 열린다.
+- 커밋 / 푸시 / 배포: 아래 2026-12-24 10:55 KST 배포 작업으로 이어서 수행.
+
+## 2026-12-24 10:55 KST — '효암고 진학 도우미' 메뉴 변경 GitHub 푸시 및 Firebase Hosting 배포
+
+- 작업자: Antigravity
+- 상태: 진행 중
+- 요청과 목적: 로컬에 반영된 '효암고 진학 도우미' 사이드바 메뉴 추가 변경을 원격 `master` 최신 상태(`6c86662`)와 동기화한 뒤 GitHub에 푸시하고 Firebase Hosting으로 운영 배포.
+- 시작 상태: 브랜치 `update/second-semester-timetable`, 로컬 HEAD `edc5444`에서 `origin/master` (`6c86662`, 졸업식 초대장·특별실 일별 예약·키 없는 Firebase OIDC 자동 배포·학생부 도구 호환성 개선 14커밋 선행)로 fast-forward 동기화. 기존 미커밋 변경(`mini_game/index.html`, `.tmp-remote-compare/`, `mini_game/roadfighter/`, `tools/`)은 보존하고 배포 대상에서 제외.
+- 실제 작업 과정:
+  1. `git fetch origin` 후 `origin/master` (`6c86662`)의 최신 변경(`graduation/`, `room-board`, OIDC `deploy-firebase.yml`, 학생부 도구 최신본 등)과 로컬 `WORK_LOG.md` 및 `효암고 진학 도우미` 변경(`data.json`, `js/main.js`, `css/style.css`, `index.html`)을 충돌 없이 병합.
+  2. 구문·JSON·diff 검증 후 대상 5개 파일만 선별 커밋하여 `origin`의 `master` 및 `update/second-semester-timetable`에 푸시하고 GitHub Actions Firebase Hosting/Pages 배포 결과와 운영 사이트 응답을 확인 예정.

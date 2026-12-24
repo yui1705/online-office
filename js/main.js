@@ -1828,9 +1828,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const container = document.getElementById('sidebar-quick-links-list');
         if (!container) return;
 
-        container.innerHTML = getQuickLinks().slice(0, 5).map(link => `
+        container.innerHTML = getQuickLinks().map(link => `
             <li>
-                <a href="${escapeHtml(link.url)}" target="_blank" class="sidebar-quick-link">
+                <a href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer" class="sidebar-quick-link">
                     <i data-lucide="${escapeHtml(link.icon || 'external-link')}"></i>
                     <span>${escapeHtml(link.name)}</span>
                 </a>

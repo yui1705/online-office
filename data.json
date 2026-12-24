@@ -58,6 +58,12 @@
             "name": "학교 홈페이지",
             "url": "https://hyoam-h.gne.go.kr/hyoam-h/main.do",
             "icon": "globe-2"
+        },
+        {
+            "id": "hyoam-jinhak",
+            "name": "효암고 진학 도우미",
+            "url": "https://yangtea-jinhak.web.app/",
+            "icon": "graduation-cap"
         }
     ],
     "teacherOnlyLinks": {
