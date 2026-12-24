@@ -221,7 +221,7 @@
 ## 2026-12-24 11:01 KST — 사이드바 '졸업식 초대장' 메뉴 제거 및 '효암고 진학 도우미' 캐시 즉시 반영 처리
 
 - 작업자: Antigravity
-- 상태: 진행 중
+- 상태: 완료
 - 요청과 목적: 왼쪽 사이드바에서 '졸업식 초대장' 메뉴를 제거(직접 주소 접속은 유지)하고, '효암고 진학 도우미' 링크가 브라우저 캐시 때문에 보이지 않던 문제를 해결해 운영 사이트에 반영.
 - 시작 상태: 브랜치 `update/second-semester-timetable`, HEAD `d89d864`. 운영 사이트(`/`, `/data.json`)의 `Cache-Control`이 기본 `max-age=3600`으로 응답하고 `js/main.js`가 `data.json`을 캐시 쿼리 없이 조회하여 브라우저가 이전 `index.html`과 `data.json`을 유지하던 상태 확인.
 - 실제 작업 과정:
@@ -229,3 +229,13 @@
   2. `js/main.js`의 `fetchData()`에서 `data.json?v=20261224-jinhak-link-02` 및 `{ cache: 'no-store' }`로 조회하도록 변경.
   3. `firebase.json`의 `headers`에 `/`, `/index.html`, `/data.json` 경로의 `Cache-Control: no-cache, max-age=0, must-revalidate`를 추가하여 배포 직후 브라우저가 최신 화면과 링크 목록을 즉시 받아오도록 설정.
 - 변경 파일 또는 외부 데이터 위치: `index.html`, `js/main.js`, `firebase.json`, `.github/maintenance/WORK_LOG.md`.
+- 검증:
+  - 배포 전: `node --check js/main.js`, `firebase.json` 및 `data.json` JSON 파싱, `git diff --check` 통과.
+  - 배포 후: 운영 사이트(`https://online-office-4fe31.web.app/`) 응답 확인 — `/` 및 `/data.json` `Cache-Control: no-cache, max-age=0, must-revalidate`, 사이드바 `졸업식 초대장` 미노출(`false`), `v=20261224-jinhak-link-02` 반영, `data.json`의 `효암고 진학 도우미 -> https://yangtea-jinhak.web.app/` 노출, 직접 주소 `/graduation/index.html` HTTP 200 정상 응답 확인.
+  - 미검증: 실 브라우저 화면 렌더링 및 클릭 동작은 직접 실행하지 않음.
+- 결과: 사이드바에서 '졸업식 초대장' 메뉴가 제거되었으며 직접 주소 접속은 정상 유지된다. '효암고 진학 도우미' 메뉴와 최신 화면이 브라우저 캐시 지연 없이 즉시 반영되도록 조치 완료.
+- 커밋 / 푸시 / 배포:
+  - 커밋 및 푸시 완료: `6c38986` (`Remove graduation link from sidebar and disable stale cache on index and data.json`) → `origin/master`, `origin/update/second-semester-timetable`.
+  - GitHub Actions `Deploy to Firebase Hosting` 성공: https://github.com/yui1705/online-office/actions/runs/51487555705
+  - GitHub Actions `Deploy to GitHub Pages` 성공: https://github.com/yui1705/online-office/actions/runs/51487555555
+- 남은 작업 / 다음 작업자 인수인계: 현재 브랜치는 `update/second-semester-timetable`이며 기존 미커밋 변경(`mini_game/index.html` 수정, `.tmp-remote-compare/`, `mini_game/roadfighter/`, `tools/` 미추적)은 그대로 보존되어 있다.
