@@ -200,9 +200,20 @@
 ## 2026-12-24 10:55 KST — '효암고 진학 도우미' 메뉴 변경 GitHub 푸시 및 Firebase Hosting 배포
 
 - 작업자: Antigravity
-- 상태: 진행 중
+- 상태: 완료
 - 요청과 목적: 로컬에 반영된 '효암고 진학 도우미' 사이드바 메뉴 추가 변경을 원격 `master` 최신 상태(`6c86662`)와 동기화한 뒤 GitHub에 푸시하고 Firebase Hosting으로 운영 배포.
 - 시작 상태: 브랜치 `update/second-semester-timetable`, 로컬 HEAD `edc5444`에서 `origin/master` (`6c86662`, 졸업식 초대장·특별실 일별 예약·키 없는 Firebase OIDC 자동 배포·학생부 도구 호환성 개선 14커밋 선행)로 fast-forward 동기화. 기존 미커밋 변경(`mini_game/index.html`, `.tmp-remote-compare/`, `mini_game/roadfighter/`, `tools/`)은 보존하고 배포 대상에서 제외.
 - 실제 작업 과정:
   1. `git fetch origin` 후 `origin/master` (`6c86662`)의 최신 변경(`graduation/`, `room-board`, OIDC `deploy-firebase.yml`, 학생부 도구 최신본 등)과 로컬 `WORK_LOG.md` 및 `효암고 진학 도우미` 변경(`data.json`, `js/main.js`, `css/style.css`, `index.html`)을 충돌 없이 병합.
-  2. 구문·JSON·diff 검증 후 대상 5개 파일만 선별 커밋하여 `origin`의 `master` 및 `update/second-semester-timetable`에 푸시하고 GitHub Actions Firebase Hosting/Pages 배포 결과와 운영 사이트 응답을 확인 예정.
+  2. `node --check js/main.js`, `data.json` 파싱 및 `getQuickLinks()` 6개 항목 순서 확인, `git diff --check` 검증 완료 후 대상 5개 파일만 선별 커밋(`1fa4bde`)하여 `origin`의 `master` 및 `update/second-semester-timetable`에 푸시.
+- 변경 파일 또는 외부 데이터 위치: `data.json`, `js/main.js`, `css/style.css`, `index.html`, `.github/maintenance/WORK_LOG.md` (Firestore 및 외부 시트 변경 없음).
+- 검증:
+  - 배포 전: `node --check js/main.js`, `data.json` JSON 파싱 및 6개 빠른 링크 순서 확인, `git diff --check` 통과.
+  - 배포 후: 운영 사이트(`https://online-office-4fe31.web.app/`)의 `index.html`, `data.json`, `js/main.js`, `css/style.css` 응답에서 `?v=20261224-jinhak-link-01`, `효암고 진학 도우미 -> https://yangtea-jinhak.web.app/`, `.slice(0, 5)` 제거, `.sidebar` `overflow-y: auto;`, 기존 졸업식 초대장(`graduation/index.html`) 및 `room-board.js` 유지 여부를 모두 확인.
+  - 미검증: 브라우저 화면 렌더링 및 모바일 실기기 클릭 동작은 직접 실행하지 않음.
+- 결과: 운영 사이트(`https://online-office-4fe31.web.app/`)에 '효암고 진학 도우미' 메뉴 변경이 정상 배포되었고 기존 원격 `master` 기능(졸업식 초대장, 특별실 예약, 학생부 도구 최신본)도 모두 유지됨.
+- 커밋 / 푸시 / 배포:
+  - 커밋 및 푸시 완료: `1fa4bde` (`Add Hyoam Jinhak Helper link to sidebar quick links`) → `origin/master`, `origin/update/second-semester-timetable`.
+  - GitHub Actions `Deploy to Firebase Hosting` 성공: https://github.com/yui1705/online-office/actions/runs/51486980792
+  - GitHub Actions `Deploy to GitHub Pages` 성공: https://github.com/yui1705/online-office/actions/runs/51486980881
+- 남은 작업 / 다음 작업자 인수인계: 현재 브랜치는 `update/second-semester-timetable`이며 기존 미커밋 변경(`mini_game/index.html` 수정, `.tmp-remote-compare/`, `mini_game/roadfighter/`, `tools/` 미추적)은 그대로 보존되어 있다.
