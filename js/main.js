@@ -3170,10 +3170,10 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const fetchData = async () => {
-        const dataUrl = 'data.json';
+        const dataUrl = 'data.json?v=20261224-jinhak-link-02';
 
         try {
-            const response = await fetch(dataUrl);
+            const response = await fetch(dataUrl, { cache: 'no-store' });
             if (!response.ok) throw new Error('Network response was not ok');
             appData = await response.json();
             neisMonthlySchedules = loadNeisMonthlySchedulesLocally();
