@@ -14,3 +14,10 @@
 기존 미커밋 변경은 작업자 소유로 간주하여 보존하고, 요청 범위에 해당하는 파일만 선별하여 커밋한다. 암호, 토큰, 서비스 계정 JSON, 개인정보 원문은 로그에 저장하지 않는다. GitHub에 푸시하거나 배포할 때는 사용자 요청 범위를 따른다.
 
 운영 구조가 바뀌면 `OPERATIONS.md`도 함께 갱신한다. 홈페이지 화면에서 수정한 Firestore 데이터와 외부 Google Sheets 변경은 Git 커밋에 자동 저장되지 않으므로, 해당 작업을 수행했다면 변경 위치와 결과를 별도로 기록한다.
+
+## 독립 하위 프로젝트 (`yangtea-jinhak/`)
+
+`yangtea-jinhak/` 폴더에는 **효암고 진학 도우미** 프로젝트가 별도 Git 저장소(`yui1705/yangtea-jinhak`) 및 별도 Firebase 프로젝트(`yangtea-jinhak`)로 구성되어 있다.
+
+- 이 폴더는 온라인 교무실의 `.gitignore`, `firebase.json`, `.github/workflows/deploy-pages.yml`에서 제외되어 있으며, 온라인 교무실 저장소나 호스팅에 함께 커밋·배포하지 않는다.
+- `yangtea-jinhak/` 내부를 수정·검증·커밋·배포할 때는 [yangtea-jinhak/AGENTS.md](yangtea-jinhak/AGENTS.md)와 [yangtea-jinhak/SECURITY.md](yangtea-jinhak/SECURITY.md)를 먼저 읽고, Git 및 Firebase CLI 명령을 `yangtea-jinhak/` 디렉터리 기준으로 실행한다.

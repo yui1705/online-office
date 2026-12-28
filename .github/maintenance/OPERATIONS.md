@@ -32,6 +32,7 @@
 | `assets/` | QR 등 정적 자산 |
 | `util/` | 교사용 업무 도구 정적 웹앱 (`01 학생부 개인정보 삭제 도구` 등) |
 | `mini_game/` | 미니게임 목록과 개별 게임 |
+| `yangtea-jinhak/` | 독립 하위 프로젝트(효암고 진학 도우미, 별도 Git·Firebase `yangtea-jinhak`, 온라인 교무실 Git·호스팅 제외) |
 | `firestore.rules` | Firestore 접근 규칙 소스 |
 | `.firebaserc`, `firebase.json` | Firebase 프로젝트와 배포 대상 설정 |
 | `.github/workflows/` | GitHub Actions 배포 설정 |

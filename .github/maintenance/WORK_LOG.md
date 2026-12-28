@@ -239,3 +239,46 @@
   - GitHub Actions `Deploy to Firebase Hosting` 성공: https://github.com/yui1705/online-office/actions/runs/51487555705
   - GitHub Actions `Deploy to GitHub Pages` 성공: https://github.com/yui1705/online-office/actions/runs/51487555555
 - 남은 작업 / 다음 작업자 인수인계: 현재 브랜치는 `update/second-semester-timetable`이며 기존 미커밋 변경(`mini_game/index.html` 수정, `.tmp-remote-compare/`, `mini_game/roadfighter/`, `tools/` 미추적)은 그대로 보존되어 있다.
+
+## 2026-12-24 14:03 KST — '효암고 진학 도우미'(`yangtea-jinhak`) 프로젝트 폴더 이동 및 독립 작업 설정
+
+- 작업자: Antigravity
+- 상태: 완료
+- 요청과 목적: `C:\Users\DESKTOP\Documents\GitHub\yangtea-jinhak` 프로젝트를 `D:\00 바이브코딩\온라인 교무실\yangtea-jinhak`으로 옮기고, 온라인 교무실 워크스페이스 안에서 안전하게 작업할 수 있도록 설정.
+- 시작 상태: 브랜치 `update/second-semester-timetable`, HEAD `c0179ff`. 원본 `yangtea-jinhak`은 `main` 브랜치 `64afba7` clean 상태(파일 261개, 32.43 MB).
+- 실제 작업 과정:
+  1. `yangtea-jinhak/` 내부 파일(특히 `자료/` 및 별도 `.git`)이 온라인 교무실 Git 저장소·Firebase Hosting(`online-office-4fe31`)·GitHub Pages에 섞이거나 공개 배포되지 않도록 `.gitignore`, `firebase.json` (`hosting.ignore`), `.github/workflows/deploy-pages.yml` (`--exclude='yangtea-jinhak'`)에 제외 규칙을 먼저 추가했다.
+  2. `AGENTS.md`와 `.github/maintenance/OPERATIONS.md`에 `yangtea-jinhak/` 독립 하위 프로젝트 구조와 작업 시 참조 지침(`yangtea-jinhak/AGENTS.md`, `yangtea-jinhak/SECURITY.md`)을 기록했다.
+  3. `robocopy /E /COPY:DAT`로 261개 파일(32.43 MB)을 `D:\00 바이브코딩\온라인 교무실\yangtea-jinhak`으로 복사하고 파일 수·Git 상태·원격 저장소(`yui1705/yangtea-jinhak`) 일치를 검증한 뒤 원본 폴더(`C:\Users\DESKTOP\Documents\GitHub\yangtea-jinhak`) 삭제를 진행했다. 내부 파일은 모두 제거(0개 잔존)되었으나 빈 상위 폴더 자체는 다른 프로세스가 사용 중이어서 삭제되지 않았다.
+- 변경 파일 또는 외부 데이터 위치: `.gitignore`, `firebase.json`, `.github/workflows/deploy-pages.yml`, `AGENTS.md`, `.github/maintenance/OPERATIONS.md`, `.github/maintenance/WORK_LOG.md`, 이동된 독립 하위 폴더 `yangtea-jinhak/` (Git 무시 대상).
+- 검증: 이동 전후 파일 수 일치(261/261), `yangtea-jinhak` 내부 `git status`/`git log`/`git remote` 정상, `온라인 교무실` 루트 `git status`에서 `yangtea-jinhak/` 미노출 확인, `firebase.json` JSON 파싱 및 `git diff --check` 통과.
+- 결과: 이제 `D:\00 바이브코딩\온라인 교무실` 워크스페이스에서 `yangtea-jinhak/` 프로젝트를 바로 수정·검증·Git 푸시·Firebase 배포할 수 있으며, 온라인 교무실 저장소 및 호스팅과는 완전히 분리 유지된다.
+- 커밋 / 푸시 / 배포: 사용자 요청에 GitHub 푸시·배포가 포함되지 않아 온라인 교무실 설정 파일은 로컬 수정 상태로 유지.
+- 남은 작업 / 다음 작업자 인수인계: 필요 시 온라인 교무실의 제외 설정(`.gitignore`, `firebase.json`, `.github/workflows/deploy-pages.yml`, `AGENTS.md`, `.github/maintenance/*`)을 커밋·푸시하고, `yangtea-jinhak/` 내부 작업은 `yangtea-jinhak/`를 기준으로 별도 커밋·배포한다.
+
+## 2026-12-28 08:52~09:20 KST — 효암고 진학 도우미 입결 표시 개선
+
+- 요청: 대시보드와 효암고 입결의 자료 누락 점검, 기존 대학별·전형별 표 양식에 맞게 표시, 운영 사이트 배포 승인.
+- 시작 상태: 별도 저장소 yangtea-jinhak, HEAD 64afba7, 12/24 미커밋 대학명·캠퍼스 매칭 및 링크 개선 유지. 운영 배포는 12/7 버전.
+- 점검: 구글 시트 수시 42,850행, 정시 9,722행, 정시 보완 1,062행 일치. 효암고 원본 4개를 로컬에서 재집계하여 267개 분포 행 불일치 0건 확인. 원본에서 실제 미확인된 전형·지표와 캠퍼스 미구분 자료 확인.
+- 변경: yangtea-jinhak/university-map/app.js, style.css, index.html, DATA_SOURCES.md. 70% 컷 미확인 행의 유효 50% 컷 별도 표(271행), 영산대 캠퍼스 미구분 명시, 공개 전국 자료 행 수 표시, 미확인 전형도 표 구조 유지, 효암고는 공개용 상대색상만 유지, 검색·오류 안내·캐시 버전 개선.
+- 검증: node --check, git diff --check, 기존 공개용 8개 파일 빌드·허용 목록 확인, 로컬 및 운영 브라우저 실제 클릭 검증. 대시보드 45개 대학·148개 표·숫자 표시 칸 1,735개·가로 넘침 0, 효암고 155개 대학·465개 표·수치 노출 0, 부산대 검색 4개 결과 정상. 공개 효암고 JSON SHA256 배포 전후 동일.
+- 배포: 사용자 09:18 공개 운영 사이트 배포 승인 후 firebase deploy --only hosting --project yangtea-jinhak 성공. 운영 HTML·JS·JSON HTTP 200 및 20261228-results 확인. 학생 원본·Firestore·구글 시트 변경 없음. Git 커밋/푸시 없음; 기존 로컬 수정 보존. 원본에 존재하지 않는 자료는 임의 생성하지 않음.
+
+- 2026-12-28 09:26 KST 후속: 사용자 명시 요청에 따라 별도 진학 도우미 저장소 yui1705/yangtea-jinhak의 main에 6개 소스 파일만 커밋 4f1983560af657c0edbf01882a3cb79b6091b2ab로 정상 푸시. 원격 HEAD 일치·로컬 작업 트리 깨끗함. Firebase Hosting 재배포 성공, 8개 공개 파일 HTTP 200 및 SHA256 로컬-서버 일치. 학생 원본 및 집계 JSON은 Git 추적 제외, 학교 자료·Firestore 변경 없음.
+
+## 2026-12-28 09:31 KST — 온라인 교무실 통합 운영 설정 및 작업 로그 GitHub 푸시
+
+- 작업자: Antigravity
+- 상태: 완료
+- 요청과 목적: 효암고 진학 도우미(`yangtea-jinhak/`) 통합 운영에 따라 온라인 교무실 저장소에 남아 있던 설정·문서·작업 로그 변경을 GitHub(`yui1705/online-office`)에 푸시.
+- 시작 상태: 브랜치 `update/second-semester-timetable`, HEAD `c0179ff`. 로컬에 `.gitignore`, `firebase.json`, `.github/workflows/deploy-pages.yml`, `AGENTS.md`, `.github/maintenance/OPERATIONS.md`, `.github/maintenance/WORK_LOG.md` 수정 및 기존 미커밋 변경(`mini_game/index.html`, `mini_game/roadfighter/`, `.tmp-remote-compare/`, `tools/`) 존재.
+- 실제 작업 과정:
+  1. `yangtea-jinhak/` 내부의 별도 `.git`과 비공개 자료(`자료/*.xlsx`, `hyoam-results.local.json`)가 온라인 교무실 저장소·공개 호스팅에 올라가지 않도록 `.gitignore`, `firebase.json`, `deploy-pages.yml` 제외 규칙을 유지한 채, 온라인 교무실 설정·운영 문서 6개 파일만 선별 스테이징했다.
+  2. 임시·미요청 파일(`.tmp-remote-compare/`, `tools/`, `mini_game/index.html`, `mini_game/roadfighter/`)은 커밋에서 제외하고 그대로 보존했다.
+  3. `firebase.json` JSON 구문 및 `git diff --check` 검증 후 커밋하여 `origin`의 `update/second-semester-timetable` 및 `master` 브랜치에 푸시했다.
+- 변경 파일 또는 외부 데이터 위치: `.gitignore`, `firebase.json`, `.github/workflows/deploy-pages.yml`, `AGENTS.md`, `.github/maintenance/OPERATIONS.md`, `.github/maintenance/WORK_LOG.md`.
+- 검증: `firebase.json` JSON 파싱 통과, `git diff --check` 통과, `git status`에서 `yangtea-jinhak/` 및 개인정보 원본 파일 미포함 확인.
+- 결과: 온라인 교무실 저장소(`yui1705/online-office`)의 `master` 및 `update/second-semester-timetable`에 통합 운영 설정과 최신 작업 로그가 반영되었고, `yangtea-jinhak/`는 독립 저장소(`yui1705/yangtea-jinhak`, `4f19835`)와 분리·보호 상태가 유지된다.
+- 커밋 / 푸시 / 배포: `origin`(`master`, `update/second-semester-timetable`) 푸시 완료 (GitHub Actions 자동 배포 실행 여부는 푸시 직후 확인).
+- 남은 작업 / 다음 작업자 인수인계: 기존 미커밋 파일(`mini_game/index.html`, `mini_game/roadfighter/`, `.tmp-remote-compare/`, `tools/`)은 로컬에 보존되어 있다.

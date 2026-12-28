@@ -33,6 +33,7 @@ jobs:
             --exclude='.github' \
             --exclude='.firebase' \
             --exclude='_site' \
+            --exclude='yangtea-jinhak' \
             --exclude='*.log' \
             ./ _site/
 

@@ -15,3 +15,6 @@ Thumbs.db
 
 # Editor
 .vscode/
+
+# 독립 하위 프로젝트 (별도 Git 저장소 · Firebase 프로젝트: yangtea-jinhak)
+yangtea-jinhak/
