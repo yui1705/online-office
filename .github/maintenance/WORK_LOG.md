@@ -282,3 +282,39 @@
 - 결과: 온라인 교무실 저장소(`yui1705/online-office`)의 `master` 및 `update/second-semester-timetable`에 통합 운영 설정과 최신 작업 로그가 반영되었고, `yangtea-jinhak/`는 독립 저장소(`yui1705/yangtea-jinhak`, `4f19835`)와 분리·보호 상태가 유지된다.
 - 커밋 / 푸시 / 배포: `origin`(`master`, `update/second-semester-timetable`) 푸시 완료 (GitHub Actions 자동 배포 실행 여부는 푸시 직후 확인).
 - 남은 작업 / 다음 작업자 인수인계: 기존 미커밋 파일(`mini_game/index.html`, `mini_game/roadfighter/`, `.tmp-remote-compare/`, `tools/`)은 로컬에 보존되어 있다.
+
+## 2026-12-31 12:44 KST — 로컬·GitHub·Firebase 운영 상태 비교 점검
+
+- 작업자: Antigravity
+- 상태: 완료
+- 요청과 목적: 온라인 교무실(및 통합 관리 중인 효암고 진학 도우미)의 로컬 작업 폴더, GitHub, Firebase Hosting 현재 상태를 비교하고 마지막 수정·저장·배포 시점을 확인.
+- 시작 상태:
+  - 온라인 교무실: 브랜치 `update/second-semester-timetable`, 로컬 HEAD `af03ea3` (`2026-12-28 09:31:08 KST`), 기존 미커밋 변경(`mini_game/index.html`, `mini_game/roadfighter/`, `.tmp-remote-compare/`, `tools/`) 보존.
+  - 효암고 진학 도우미(`yangtea-jinhak/`): 브랜치 `main`, 로컬 HEAD `4f19835` (`2026-12-28 09:25:49 KST`), clean 상태.
+- 실제 작업 과정:
+  1. 두 저장소에서 `git fetch origin` 후 로컬 HEAD와 원격(`origin/master`, `origin/main`) 커밋 이력·파일 diff를 비교했다.
+  2. GitHub Actions 실행 이력 및 운영 사이트(`https://online-office-4fe31.web.app`, `https://yui1705.github.io/online-office/`, `https://yangtea-jinhak.web.app`)의 HTTP 응답 헤더(`Last-Modified`)와 파일 SHA-256 해시를 원격 Git 커밋과 대조했다.
+- 변경 파일 또는 외부 데이터 위치: `.github/maintenance/WORK_LOG.md` (점검 기록 추가; 코드·Firestore·외부 시트 변경 없음).
+- 검증:
+  - 온라인 교무실: `origin/master` 최신 커밋 `1f8af0f` (`2026-12-31 10:14:51 KST`)과 Firebase Hosting(`Last-Modified: 2026-12-31 10:15:26 KST`, Actions run `52877037313` 성공)·GitHub Pages(`Last-Modified: 2026-12-31 10:15:10~12 KST`, Actions run `52877037317` 성공)의 핵심 파일 및 `grade27/index.html` SHA-256 100% 일치 확인. 로컬은 `af03ea3`로 5커밋 뒤처져 `grade27/index.html`(+591줄)과 `firestore.rules`(+19줄)가 미반영 상태.
+  - 효암고 진학 도우미: `origin/main` 최신 커밋 `c9a932a` (`2026-12-31 09:52:32 KST`)와 Firebase Hosting(`Last-Modified: 2026-12-31 09:52:57 KST`)의 `index.html`(진학지도실 링크 추가, `data-static-hosting` 속성 포함) 일치 확인. 로컬 `yangtea-jinhak/`는 `4f19835`로 1커밋 뒤처짐.
+  - 미검증: Firestore 실제 배포 규칙(`firestore.rules` 원격 반영 여부) 및 브라우저 화면 렌더링은 이번 읽기 전용 점검에서 직접 확인하지 않음.
+- 결과: 두 프로젝트 모두 GitHub와 Firebase Hosting은 오늘(`2026-12-31`) 오전 최신 상태로 완전히 동기화되어 있으며, 현재 PC의 로컬 폴더만 12월 28일 버전에서 뒤처져 있다.
+- 커밋 / 푸시 / 배포: 읽기 전용 점검으로 pull·커밋·푸시·배포는 수행하지 않음.
+- 남은 작업 / 다음 작업자 인수인계: 사용자가 원할 경우 로컬 `온라인 교무실`과 `yangtea-jinhak/`를 각각 `origin/master`, `origin/main` 최신 상태로 동기화(pull)하고 `yangtea-jinhak` 호스팅 빌드(`hosting-dist/`)를 갱신한다. 기존 로컬 미커밋 파일(`mini_game/` 등)은 그대로 보존한다.
+
+## 2026-12-31 12:56 KST — 원격 최신 상태 동기화 및 Road Fighter 미니게임 추가 배포
+
+- 작업자: Antigravity
+- 상태: 진행 중
+- 요청과 목적: 오늘 오전 반영된 진학지도실(`grade27/index.html`, `firestore.rules`)을 유지한 채 로컬 폴더를 원격 최신 상태와 동기화하고, 로컬의 미니게임(`mini_game/index.html`, `mini_game/roadfighter/`)과 작업 로그를 함께 GitHub에 푸시 및 Firebase Hosting으로 배포.
+- 시작 상태: `온라인 교무실` 브랜치 `update/second-semester-timetable` (`af03ea3` → `origin/master` `1f8af0f`로 fast-forward 완료), `yangtea-jinhak/` 브랜치 `main` (`4f19835` → `origin/main` `c9a932a`로 fast-forward 완료). 로컬 미추적 임시 폴더(`.tmp-remote-compare/`, `tools/`)는 커밋에서 제외하여 보존.
+- 실제 작업 과정:
+  1. `git merge --ff-only origin/master`로 `grade27/index.html` 및 `firestore.rules`를 로컬에 반영하고, `yangtea-jinhak/`도 `origin/main`(`c9a932a`)으로 동기화했다.
+  2. `mini_game/roadfighter/`의 `index.html`, `style.css`, `audio.js`, `game.js` 참조 경로와 JS 구문(`node --check`), `mini_game/index.html` diff 공백을 검증했다.
+  3. 요청 범위 파일(`mini_game/index.html`, `mini_game/roadfighter/`, `.github/maintenance/WORK_LOG.md`)만 선별 커밋·푸시하여 GitHub Actions의 Firebase Hosting 및 GitHub Pages 자동 배포 결과를 확인한다.
+- 변경 파일 또는 외부 데이터 위치: `mini_game/index.html`, `mini_game/roadfighter/index.html`, `mini_game/roadfighter/style.css`, `mini_game/roadfighter/audio.js`, `mini_game/roadfighter/game.js`, `.github/maintenance/WORK_LOG.md` (Firestore 및 외부 시트 변경 없음).
+- 검증: 배포 전 `node --check mini_game/roadfighter/game.js`, `node --check mini_game/roadfighter/audio.js`, `git diff --check` 통과. 배포 후 운영 URL 반영 확인 예정.
+- 결과: 배포 및 검증 진행 중.
+- 커밋 / 푸시 / 배포: 진행 중.
+- 남은 작업 / 다음 작업자 인수인계: `.tmp-remote-compare/`, `tools/` 임시 폴더는 로컬에 보존되어 있다.

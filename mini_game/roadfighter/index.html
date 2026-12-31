@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Road Fighter - Retro Arcade Racer</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <main class="cabinet" aria-label="Road Fighter arcade cabinet">
+        <header class="marquee">
+            <h1>ROAD FIGHTER</h1>
+            <p>RETRO ARCADE RACER</p>
+        </header>
+
+        <section class="machine">
+            <aside class="panel panel-left" aria-label="score panel">
+                <div class="readout">
+                    <span>SCORE</span>
+                    <strong id="ui-score">000000</strong>
+                </div>
+                <div class="readout">
+                    <span>HI-SCORE</span>
+                    <strong id="ui-hiscore">050000</strong>
+                </div>
+                <div class="readout">
+                    <span>STAGE</span>
+                    <strong id="ui-stage">1/3</strong>
+                </div>
+                <div class="readout">
+                    <span>SPEED</span>
+                    <strong><b id="ui-speed">0</b><small> km/h</small></strong>
+                </div>
+            </aside>
+
+            <section class="screen-wrap" aria-label="game screen">
+                <div class="crt">
+                    <canvas id="gameCanvas" width="400" height="600" aria-label="Road Fighter game canvas"></canvas>
+                    <div id="overlay" class="overlay active">
+                        <div>
+                            <h2 id="overlay-title">ROAD<br>FIGHTER</h2>
+                            <p id="overlay-copy">PRESS START BUTTON</p>
+                            <button id="btn-start" type="button">START GAME</button>
+                            <div class="instructions">
+                                <p>LEFT / A : STEER LEFT</p>
+                                <p>RIGHT / D : STEER RIGHT</p>
+                                <p>UP / W : LOW GEAR</p>
+                                <p>SPACE : HIGH GEAR</p>
+                                <p>DOWN / S : BRAKE</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <aside class="panel panel-right" aria-label="status panel">
+                <div class="readout">
+                    <span>FUEL</span>
+                    <div class="bar"><i id="ui-fuel"></i></div>
+                    <strong id="ui-fuel-text">100</strong>
+                </div>
+                <div class="readout">
+                    <span>DISTANCE</span>
+                    <strong id="ui-distance">8000m</strong>
+                </div>
+                <div class="readout">
+                    <span>GEAR</span>
+                    <div class="gear">
+                        <b id="ui-low" class="on">LOW</b>
+                        <b id="ui-high">HIGH</b>
+                    </div>
+                </div>
+                <div class="readout">
+                    <span>STATUS</span>
+                    <strong id="ui-status">READY</strong>
+                </div>
+            </aside>
+        </section>
+
+        <nav class="controls" aria-label="touch controls">
+            <button id="ctrl-left" type="button">LEFT</button>
+            <button id="ctrl-low" type="button">LOW</button>
+            <button id="ctrl-high" type="button">HIGH</button>
+            <button id="ctrl-brake" type="button">BRAKE</button>
+            <button id="ctrl-right" type="button">RIGHT</button>
+        </nav>
+    </main>
+
+    <script src="audio.js"></script>
+    <script src="game.js"></script>
+</body>
+</html>
