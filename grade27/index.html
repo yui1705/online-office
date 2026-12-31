@@ -290,7 +290,7 @@ return '<div class=card><h2>10개 학급 비교　<small>전체 학년 기준</s
 let room='',store27,auth27,staff={},versions={},watch=[],saving=false,conflict=false,loaded=false,latest='',who27=''
 const rooms=Array.from({length:10},(_,i)=>pad(i+1)),ref27=(c,k)=>store27.collection(c+'27').doc(k)
 function gate(msg,login=false){
-$('main').innerHTML='<div class=card style="margin:8vh auto;max-width:480px;padding:36px"><b style="color:#2060df">HYOAM　/　2027</b><h1>3학년 진학지도실</h1><p>'+esc(msg)+'</p>'+(login?btn('학교 Google 계정으로 로그인','signIn27()','ShieldCheck','primary'):btn('다시 시작','location.reload()'))+'</div>'}
+$('main').innerHTML='<div class=card style="margin:8vh auto;max-width:480px;padding:36px"><b style="color:#2060df">HYOAM　/　2027</b><h1>효암고 진학지도실</h1><p>'+esc(msg)+'</p>'+(login?btn('학교 Google 계정으로 로그인','signIn27()','ShieldCheck','primary'):btn('다시 시작','location.reload()'))+'</div>'}
 async function signIn27(){
 try{let p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({hd:'hyoam-h.gne.go.kr',prompt:'select_account'})
 let {user}=await auth27.signInWithPopup(p)
