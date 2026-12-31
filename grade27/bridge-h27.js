@@ -74,7 +74,7 @@ ${JSON.stringify(locked)}`;
   return x;
  }
 
- ui.innerHTML=`<style>
+ let board;ui.innerHTML=`<style>
  :host{display:block;font:15px/1.6 system-ui,"Malgun Gothic",sans-serif;color:#172e4a;word-break:keep-all;overflow-wrap:anywhere}
  *{box-sizing:border-box}header{background:#102c4b;color:white;padding:18px 22px;display:flex;align-items:center;justify-content:space-between}header strong{font-size:21px}
  section{padding:18px}h3,p{margin:6px 0}article,details,.tile{padding:14px;margin:10px 0;border:1px solid #dbe4ef;border-radius:14px}summary{cursor:pointer;font-weight:700}
@@ -83,13 +83,32 @@ ${JSON.stringify(locked)}`;
  .grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.grid>*{min-width:0}.tile{background:#f2f6fc;border:none}small{font-size:13px}em,output{color:#a13f02;font-style:normal;font-weight:700}output{display:block}
  .peer{border-left:4px solid #137882;background:#f1f7fa;margin:8px 0;padding:12px}.bar{position:sticky;bottom:0;background:#eef4fb;padding:9px;border-top:1px solid #dbe4ef}iframe{width:100%;height:68vh;border:0}a{color:#1355ae} [hidden]{display:none!important}
  @media(max-width:680px){.grid{grid-template-columns:1fr}section{padding:10px}header{padding:12px}.bar{position:static}}
- </style><header><div><small>HYOAM　 /　 RECORD REVIEW　　H27.2</small><br><strong>학생부 심층 분석</strong>　${h(r.name)} · ${scale}등급제</div><button id="close">닫기</button></header>
- <section><div id="modes">${modes.map((m,i)=>`<button id="m${i}">${m} · ${['자체 분석','한 곳 검토','두 곳 비교'][i]}</button>`).join('')}</div>
+
+ :host{background:#f5f7fb;color:#202d41;font:15px/1.6 -apple-system,BlinkMacSystemFont,"Malgun Gothic",sans-serif;letter-spacing:-.32px}
+ header{background:#fff;color:#142139;padding:22px 30px;border-bottom:1px solid #e5ebf2}header strong{font-size:25px;letter-spacing:-1px}header small{color:#2463cd;font-weight:700;letter-spacing:1.6px}
+ section{padding:24px}article,details,.tile{background:white;border:1px solid #e9edf4;box-shadow:0 4px 14px #26406705;padding:21px;border-radius:21px;margin:6px 0}
+ .grid{gap:14px}.grid h3{font-size:19px;letter-spacing:-.6px}
+ button{border:0;background:#edf2fa;color:#365174;border-radius:12px;padding:10px 16px;transition:background .16s,transform .16s}
+ button:hover{background:#dfebff;transform:translateY(-1px)}button.on{background:#2365e8;color:white}button:disabled{opacity:.5;cursor:default}
+ .summary29{display:grid;gap:12px;grid-template-columns:repeat(4,minmax(0,1fr))}.summary29>div{background:white;border-radius:21px;padding:20px;box-shadow:0 4px 15px #20487607}
+ .summary29>div:first-child{background:linear-gradient(125deg,#164ab3,#307bf7);color:white}.summary29>div:first-child small{color:#e4f1ff}
+ .summary29 strong{display:block;font-size:30px;letter-spacing:-1.4px;padding:6px 0}.summary29 i{font-style:normal;opacity:.45}
+ small{color:#586d88}nav{display:flex;gap:4px;margin:17px 0;flex-wrap:wrap}nav button{font-weight:bold;margin:0}
+ .terms29,.cut29{display:flex;gap:4px}.terms29 button,.cut29 div{flex:1;padding:7px 2px;text-align:center;margin:0;font-size:13px}
+ #detail29,#evidence29{font-size:13px;color:#466080;max-height:108px;overflow:auto;margin-top:16px}
+ .bar29,.skill29{display:flex;align-items:center;justify-content:space-between;width:100%;margin:4px 0;gap:10px;padding:9px;background:#f7f9fc;font-size:14px}
+ .bar29 span{width:83px;text-align:left}.bar29 b{width:38px;text-align:right}.bar29 i{height:9px;border-radius:10px;background:#e5ecf6;flex:1}.bar29 u{display:block;background:#377ef5;height:100%;border-radius:10px}#topic29 u{background:#09a18a}
+ .skill29{padding:16px;margin:11px 0}.skill29 b{color:#1654bf}
+ .filters29{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}.filters29 input{flex:auto;min-width:130px}
+ .notice29,.cut29{padding:12px 15px;border-radius:14px;color:#254b89;background:#e9f1ff;margin:14px 0}.cut29 strong{display:block;font-size:21px}.pick29 label{font-size:13px}.pick29>div:last-child{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+ @media(max-width:760px){.summary29{grid-template-columns:1fr 1fr;gap:8px}.summary29>div,article,details{padding:13px}.summary29 strong{font-size:23px}section{padding:12px}header{padding:14px}header strong{font-size:20px}nav button{padding:9px 10px;font-size:13px}.grid{grid-template-columns:1fr}#words29{width:100%}}
+ </style><header><div><small>HYOAM　 /　 RECORD REVIEW　　H29</small><br><strong>학생부 심층 분석</strong>　${h(r.name)} · ${scale}등급제</div><button id="close">닫기</button></header>
+ <section><div id="board29"></div><div id="work29"><div id="modes">${modes.map((m,i)=>`<button id="m${i}">${m} · ${['자체 분석','한 곳 검토','두 곳 비교'][i]}</button>`).join('')}</div>
  <p>원본 성적과 세특·창체·행특은 이 화면에서 검토합니다. 닫으면 검토 내용이 사라집니다. PDF는 학교가 허용한 위치에 보관하세요.</p>
  <div class="tile">3학년 1학기까지 내신 <b>${h(grade)}</b>　·　세특 ${r.se.length}개 · 창체·행특 ${sources.length-r.se.length}개 (20자 이상)　·　기존 10항목 자체 지표 ${h(r.auto.total??'보류')} / 100<br>학기별　${terms.map((t,i)=>codes[i]+' '+avg(t)).join('　')}<br><em>${h(r.flags.join(' · '))}</em></div>
  <details id="original"><summary>원문 및 성적 대조 · 교내 전용</summary>${sources.map(s=>`<p><b>${s.key}　${h(s.title)}</b><br>${h(s.raw)}</p>`).join('')}${course.map(c=>`<p>Y${c.year}-${c.term}　${h(c.subject)}　${c.rank}등급 / ${c.credit}학점 · p.${c.page}</p>`).join('')}</details>
  <details id="compare28"><summary>선배 합격 사례 · 2027 수시　<span id="num28"></span></summary>
- <p>교내용 Hyoam_Cases_2027.json 파일을 브라우저에서 한 번 열면 학생을 바꿀 때마다 자동 비교합니다. 새로고침하거나 원문을 비우면 연결이 해제됩니다.</p>
+ <p>학교 계정으로 자동 연결됩니다. 자료가 등록되지 않았을 때만 기존 JSON을 이 탭에서 임시로 열 수 있습니다.</p>
  <input type="file" id="load28" accept=".json"><button id="forget28">연결 해제</button><output id="bad28"></output>
  <div id="peers"></div><small>292명의 기록에서 관찰 표현 6종과 주제 6종이 나타나는 문단 비율을 비교합니다. 활동 55% · 주제 45%의 거리와 같은 등급제일 때의 내신 구간 차이를 사용합니다. 공통 표현 2개 이상, 거리 1.15 이내 최대 세 명입니다. 관찰 기록의 양과 문체에 영향을 받습니다. 학과는 넓은 분야로 묶었으며 일부 전형 표기는 축약했습니다. 2026.12.29. 주요 대학 명단 중 반·이름 일치 74명, 129건만 포함합니다. 미등재는 불합격을 뜻하지 않습니다.</small>
  </details>
@@ -103,12 +122,12 @@ ${JSON.stringify(locked)}`;
  <h3>03　상담 메모</h3><p>검토한 문장만 보고서에 들어갑니다. 서비스별 제안은 항목별로 선택한 후 직접 수정하세요.</p>
  <div id="notes" class="grid">${labels.map((l,i)=>`<label>${l}<div id="hint${i}"></div><textarea maxlength="100" id="note${i}" placeholder="교사 확인 내용 · 100자 이내"></textarea></label>`).join('')}</div>
  <label><input id="checked" type="checkbox"> 추출 내역과 선택된 근거, 상담 문구를 대조했습니다. 미검토 항목은 보류합니다.</label>
- <div id="printArea"></div></section><div class="bar"><b id="status"></b> <button class="on" id="make">10쪽 보고서 생성</button><button hidden id="print">인쇄 · PDF 저장</button><output id="err"></output></div>`;
+ <div id="printArea"></div></div></section><div class="bar" id="bottom29"><b id="status"></b> <button class="on" id="make">10쪽 보고서 생성</button><button hidden id="print">인쇄 · PDF 저장</button><output id="err"></output></div>`;
  function close(){if(!changed||confirm('검토 내용은 저장되지 않습니다. 닫을까요?')){dialog.close();dialog.remove()}}
  dialog.oncancel=e=>{e.preventDefault();close()};q('close').onclick=close;
  function invalidate(){frame?.remove();frame=null;q('print').hidden=true;q('err').textContent='';changed=true;q('checked').checked=false}
  function active(){return services.filter(n=>answers[n])}
- function update(){q('status').textContent=modes[mode]+'　검토 '+rows.filter(x=>x.done).length+'/31　근거 채택 '+rows.filter(x=>x.done&&x.level).length+'　'}
+ function update(){board?.update();q('status').textContent=modes[mode]+'　검토 '+rows.filter(x=>x.done).length+'/31　근거 채택 '+rows.filter(x=>x.done&&x.level).length+'　'}
  function reset(){
   answers={};locked=null;rows.forEach(x=>Object.assign(x,{level:null,ref:'',reason:'',question:'',done:false}));
   labels.forEach((_,i)=>q('note'+i).value='');q('allow').checked=false;q('requests').replaceChildren();q('error').textContent='';q('locked').hidden=true;q('prep').hidden=false;
@@ -259,7 +278,7 @@ ${JSON.stringify(locked)}`;
  @media print{body{background:white}section{margin:0}}
  </style>${pages.join('')}</html>`
  }
- ui.addEventListener('input',e=>{if(e.target!==q('checked'))invalidate()});
+ ui.addEventListener('input',e=>{if(e.target!==q('checked')&&!q('board29').contains(e.target))invalidate()});
  q('checked').onchange=()=>{
   if(!q('checked').checked)invalidate()};
  q('make').onclick=()=>{
@@ -286,7 +305,7 @@ ${JSON.stringify(locked)}`;
  function peers(){
   q('num28').textContent=cohort28?'연결됨 · '+match28(r,scale).length+'명':'교내 파일 열기';
   q('peers').innerHTML=compare28(r,scale);
-  q('compare28').open=!!cohort28
+  q('compare28').open=!!cohort28;q('load28').hidden=q('forget28').hidden=!!catalog29;board?.update()
  }
  q('load28').onchange=async e=>{
   let f=e.target.files[0];if(!f)return;cohort28=null;invalidate();
@@ -295,5 +314,9 @@ ${JSON.stringify(locked)}`;
   q('load28').value='';peers()
  };
  q('forget28').onclick=()=>{cohort28=null;invalidate();peers()};
+ board=dashboard29({ui,q,r,rows,scale,rubric,terms,grade,dialog});
+ const refreshed=()=>{if(dialog.open){invalidate();peers()}};
+ window.addEventListener('office-reference',refreshed);
+ dialog.addEventListener('close',()=>window.removeEventListener('office-reference',refreshed),{once:true});
  reset();peers();dialog.showModal()
 };

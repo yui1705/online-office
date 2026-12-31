@@ -41,6 +41,10 @@ service cloud.firestore {
       allow get: if assigned27('00') || assigned27(room);
       allow create, update: if assigned27('00') && room.matches('0[1-9]|10') && request.resource.data.keys().hasOnly(['payload','version']) && request.resource.data.payload is string && request.resource.data.version == (resource == null ? 1 : resource.data.version + 1);
     }
+    match /cohort27/{room} {
+      allow get: if room.matches('00|0[1-9]|10') && assigned27(room);
+      allow create: if assigned27('00') && room.matches('00|0[1-9]|10') && request.resource.data.keys().hasOnly(['payload','season']) && request.resource.data.season == 2027 && request.resource.data.payload is string && request.resource.data.payload.size() == 199032;
+    }
     match /{document=**} {
       allow read, write: if false;
     }
