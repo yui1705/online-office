@@ -122,10 +122,10 @@ ${JSON.stringify(locked)}`;
  <h3>03　상담 메모</h3><p>검토한 문장만 보고서에 들어갑니다. 서비스별 제안은 항목별로 선택한 후 직접 수정하세요.</p>
  <div id="notes" class="grid">${labels.map((l,i)=>`<label>${l}<div id="hint${i}"></div><textarea maxlength="100" id="note${i}" placeholder="교사 확인 내용 · 100자 이내"></textarea></label>`).join('')}</div>
  <label><input id="checked" type="checkbox"> 추출 내역과 선택된 근거, 상담 문구를 대조했습니다. 미검토 항목은 보류합니다.</label>
- <div id="printArea"></div></div></section><div class="bar" id="bottom29"><b id="status"></b> <button class="on" id="make">10쪽 보고서 생성</button><button hidden id="print">인쇄 · PDF 저장</button><output id="err"></output></div>`;
+ <div id="printArea"></div></div></section><div class="bar" id="bottom29"><b id="status"></b> <button class="on" id="make">10쪽 보고서 생성</button><button hidden id="print">인쇄 · PDF 저장</button><button hidden id="saveReview30">분석 완료 저장</button><output id="err"></output></div>`;
  function close(){if(!changed||confirm('검토 내용은 저장되지 않습니다. 닫을까요?')){dialog.close();dialog.remove()}}
  dialog.oncancel=e=>{e.preventDefault();close()};q('close').onclick=close;
- function invalidate(){frame?.remove();frame=null;q('print').hidden=true;q('err').textContent='';changed=true;q('checked').checked=false}
+ function invalidate(){q('saveReview30').hidden=true;frame?.remove();frame=null;q('print').hidden=true;q('err').textContent='';changed=true;q('checked').checked=false}
  function active(){return services.filter(n=>answers[n])}
  function update(){board?.update();q('status').textContent=modes[mode]+'　검토 '+rows.filter(x=>x.done).length+'/31　근거 채택 '+rows.filter(x=>x.done&&x.level).length+'　'}
  function reset(){
@@ -297,7 +297,7 @@ ${JSON.stringify(locked)}`;
     if(!fits()||page.scrollWidth>page.clientWidth+1)return fail('내용이 긴 '+(pages.indexOf(page)+1)+'쪽을 확인하고 문장을 줄여 주세요.');
    }
    if(pages.length!==10)return fail('페이지 구성 확인 필요');
-   q('print').hidden=false;this.scrollIntoView({block:'center'})
+   q('print').hidden=false;mark30(q('saveReview30'),r,scale,rows);this.scrollIntoView({block:'center'})
   };
   frame.srcdoc=report(rows);q('printArea').append(frame)
  };

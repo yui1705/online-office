@@ -85,19 +85,7 @@ function plan29(r,scale,rows,filter,avoid,source=catalog29,peers=match28(r,scale
   if(scale===9&&r.g>=1&&r.g<=9)score-=Math.min(5,Math.abs(cut-r.g)*1.8);
   list.push({i,row,school,score,support:support.length,same,aligned,depths,cut})
  }
- list.sort((a,b)=>a.cut-b.cut||a.i-b.i);
- const chosen=[],used=new Set();
- for(let j=0;j<6;j++){
-  let group=Math.floor(j/2),type=filter.route||(j%2===Number(prefer)?'교과':'종합');
-  let best=null,rank=-Infinity;
-  list.forEach((c,k)=>{
-   if(used.has(c.school))return;
-   const band=Math.min(2,Math.floor(3*k/list.length)),v=c.score+(c.row[3]===type?4:0)-Math.abs(band-group)*12-Math.abs((k+.5)/list.length-(group+.5)/3);
-   if(v>rank){rank=v;best={...c,band}}
-  });
-  if(best){used.add(best.school);chosen.push(best)}
- }
- return chosen;
+ return rank30(list,filter,prefer,r,scale,reviewed);
 }
 function dashboard29({ui,q,r,rows,scale,rubric,terms,grade,dialog}){
  const h=esc, v=vector28(r), topics=v.slice(6),primary=topics.indexOf(Math.max(...topics));
@@ -117,14 +105,14 @@ function dashboard29({ui,q,r,rows,scale,rubric,terms,grade,dialog}){
  <article><h3>관심 주제</h3><p>주제를 선택해 해당 분야의 수시 후보를 확인하세요.</p><div id="topic29"></div></article></div>
  <div id="six29" hidden>
  <h2>2028 수시 상담 초안</h2>
- <p>과거 입결의 분포를 나눠 지원 후보를 탐색합니다. 모집단위와 전형명은 2026 기준입니다. 지원 전 해당 연도 모집요강을 확인하세요.</p>
- <div class="filters29"><select aria-label="관심 분야" id="field29">${tracks29.map(([n],i)=>'<option value="'+i+'">'+n+'</option>').join('')}</select>
+ <p>상향 2 · 적정 2 · 안정 2를 목표로 한 후보군 내 상대 분류입니다. 안정은 합격 보장이 없으며 검증 전입니다. 근거 부족 시 빈자리를 남깁니다. 모집단위와 전형명은 2026 기준입니다. 지원 전 해당 연도 모집요강을 확인하세요.</p>
+ <div id="lab30"></div><div class="filters29"><select aria-label="관심 분야" id="field29">${tracks29.map(([n],i)=>'<option value="'+i+'">'+n+'</option>').join('')}</select>
  <input id="words29" placeholder="학과 직접 지정 · 예) 통계, 데이터" aria-label="학과 검색">
  <select id="region29" aria-label="지역"></select><select id="route29" aria-label="유형"><option value="">교과 + 종합</option><option>교과</option><option>종합</option></select></div>
  <label><input type="checkbox" id="local29"> 지역인재 검토 포함</label>　<label><input type="checkbox" id="recommend29"> 학교추천·지역균형 검토 포함</label>
  <button class="on" id="plan29">후보 다시 찾기</button><button id="export29">상담표 저장</button>
  <div class="notice29" id="notice29"></div><div class="grid" id="results29"></div>
- <details><summary>자료와 추천 기준</summary><p>효암고 진학 도우미 수시 입결 중 2026 내신 70% 컷이 공개된 교과·종합 12,300개 조합과 이전 두 해의 동일 명칭 자료입니다. 동일 키의 중복은 첫 수치를 사용합니다. 과거 70% 컷 숫자 순서로 세 구간을 만들고 각 두 곳을 탐색합니다. 같은 대학 중복은 피하며 부족하면 다른 구간을 사용합니다.</p>
+ <details><summary>자료와 추천 기준</summary><p>효암고 진학 도우미 수시 입결 중 2026 내신 70% 컷이 공개된 교과·종합 12,300개 조합과 이전 두 해의 동일 명칭 자료입니다. 동일 키의 중복은 첫 수치를 사용합니다. 2026 컷 순서에 교과는 내신, 종합은 확인 지표 평균을 보조 반영하고 모의 최저 미충족 시 위험도를 높입니다. 모의 5과목 평균과 내신에 따라 탐색 위치를 조정합니다. 안정 검토는 하위 난도 40%에서 최저 미충족 기록이 없는 후보를 찾습니다. 미확인 전형도 포함하므로 자격과 최저 확인이 필요합니다. 후보 교체 시 대학을 제외하고 전체 재산출합니다.</p>
  <p>세특·창체 주제, 교사가 채택한 지표와 탐구 표현, 유사 선배의 동일 대학·전형유형 사례, 입결 연속성을 반영합니다. 9등급제만 단순 내신 거리도 보조로 봅니다. 교과 반영법과 모집단위별 차이가 있어 합격 확률이나 안전 지원으로 해석할 수 없습니다.</p>
  <p>학과 검색어가 있으면 분야보다 우선합니다. 여자대학·일부 특별전형 등은 보수적으로 제외합니다. 지역·추천 전형의 표시 선택은 자격 검증이 아닙니다. 선배 연계는 대학 또는 전형유형 단위입니다.</p></details></div>`;
  function switchTo(i){
@@ -165,13 +153,12 @@ function dashboard29({ui,q,r,rows,scale,rubric,terms,grade,dialog}){
   const reg=q('region29');if(reg.options.length<2)reg.innerHTML='<option value="">전국</option>'+[...new Set((catalog29?.rows||[]).map(x=>x[0]))].sort().map(s=>'<option>'+h(s)+'</option>').join('');
   Object.assign(filter,{field:+q('field29').value,words:q('words29').value,region:reg.value,route:q('route29').value,local:q('local29').checked,recommend:q('recommend29').checked});
   data=plan29(r,scale,rows,filter,avoid);
-  if(prior){let keep=prior.filter(c=>!avoid.has(c.i)),next=data.find(c=>!keep.some(k=>k.school===c.school));data=prior.map(c=>avoid.has(c.i)?next:c).filter(Boolean)}
   q('notice29').textContent=!catalog29?'자료 미연결 · '+refStatus29:!data.length?'일치하는 후보가 없거나 원본 검토가 필요합니다. 조건과 추출 상태를 확인하세요.':data.length+' / 6개교　·　'+(scale===5?'5등급 내신과 과거 9등급 컷은 직접 비교하지 않습니다.':'9등급 전교과 내신은 참고용입니다.')+'　·　'+(match28(r,scale).length?'선배 사례 반영':'유사 선배 없음')+'　·　'+(rows.some(x=>x.done&&x.level)?'교사 확인 지표 반영':'기록 표현 기준');
   q('export29').disabled=!data.length;
   q('results29').innerHTML=data.map((c,j)=>{
    let [region,u,major,type,title,...cuts]=c.row,link=catalog29.links[u],checked=checks.get(c.i)||[false,false,false];
    checks.set(c.i,checked);
-   return `<article class="pick29"><small>0${j+1}　·　${h(region)}　·　과거 컷 ${['1구간','2구간','3구간'][c.band]}</small><h3>${h(u)}　${h(major)}</h3><b>${h(title)}</b>
+   return `<article class="pick29"><small>0${j+1}　·　${h(region)}　·　${bands30[c.band]} ${c.band===2?'검증 보류':'검토'}</small><h3>${h(u)}　${h(major)}</h3><b>${h(title)}</b><p>${h(c.info)}<br>${h(c.note)}</p>
    <div class="cut29">${cuts.map((n,k)=>'<div><small>'+(2024+k)+'</small><strong>'+(n??'—')+'</strong></div>').join('')}</div>
    <small>내신 70% 컷 · 과거 9등급제</small><p>${c.aligned?'기록의 관심 분야와 연결':'검색 조건에 맞는 후보'} · ${c.depths}개년 자료<br>${c.same?'유사 선배의 같은 대학·전형유형 합격 기록':c.support?'유사 선배의 같은 대학 합격 기록':'같은 대학의 유사 선배 근거 없음'}</p>
    <p>2028 모집요강 확인표</p>${['지원 자격','수능 최저','전형·일정'].map((s,i)=>'<label><input type="checkbox" '+(checked[i]?'checked':'')+'>'+s+'</label>').join(' ')}
@@ -179,11 +166,11 @@ function dashboard29({ui,q,r,rows,scale,rubric,terms,grade,dialog}){
   }).join('');
   q('results29').querySelectorAll('article').forEach((el,i)=>{
    const c=data[i];el.querySelectorAll('input').forEach((x,j)=>x.onchange=()=>checks.get(c.i)[j]=x.checked);
-   el.querySelector('button').onclick=()=>{catalog29.rows.forEach((x,k)=>{if(normalize29(x[1])===c.school)avoid.add(k)});render(data)}
+   el.querySelector('button').onclick=()=>{catalog29.rows.forEach((x,k)=>{if(normalize29(x[1])===c.school)avoid.add(k)});render()}
   })
  }
  q('plan29').onclick=()=>{avoid.clear();render()};
  for(let id of ['field29','region29','route29','words29','local29','recommend29'])q(id).onchange=()=>{avoid.clear();render()};
- q('export29').onclick=()=>download('Hyoam_Susi_2028.csv',[['상담 후보','지역','대학','모집단위','유형','전형','2024 컷','2025 컷','2026 컷','선배 근거','자격','최저','일정'],...data.map((c,i)=>[i+1,...c.row,c.same?'대학·유형':c.support?'대학':'없음',...checks.get(c.i).map(x=>x?'교사 확인':'미확인')])].map(a=>a.map(x=>'"'+String(x??'').replace(/^[=+\-@]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n'));
- trend();switchTo(0);update();return {update,switchTo}
+ q('export29').onclick=()=>download('Hyoam_Susi_2028.csv',[['상담 후보','목표(미검증)','대조','근거','지역','대학','모집단위','유형','전형','2024 컷','2025 컷','2026 컷','선배 근거','자격','최저','일정'],...data.map((c,i)=>[i+1,bands30[c.band],c.info,c.note,...c.row,c.same?'대학·유형':c.support?'대학':'없음',...checks.get(c.i).map(x=>x?'교사 확인':'미확인')])].map(a=>a.map(x=>'"'+String(x??'').replace(/^[=+\-@]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n'));
+ lab30(q,r,scale,filter,render);trend();switchTo(0);update();return {update,switchTo}
 }
